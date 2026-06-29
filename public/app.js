@@ -105,11 +105,13 @@ function wireFilters() {
 
 async function openSettings() {
   document.getElementById("passcodeInput").value = accessKey();
-  try {
-    const s = await (await api("/settings")).json();
-    document.getElementById("checkinTpl").value = s.checkin_template;
-    document.getElementById("checkoutTpl").value = s.checkout_template;
-  } catch {}
+  if (accessKey()) {
+    try {
+      const s = await (await api("/settings")).json();
+      document.getElementById("checkinTpl").value = s.checkin_template;
+      document.getElementById("checkoutTpl").value = s.checkout_template;
+    } catch {}
+  }
   document.getElementById("settingsDialog").showModal();
 }
 
