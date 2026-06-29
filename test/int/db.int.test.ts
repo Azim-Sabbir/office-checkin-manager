@@ -1,15 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
-// Vite raw import keeps the test schema in sync with the real migration.
-import schema from "../../migrations/0001_init.sql?raw";
+import { resetDb } from "./helpers";
 import { getOpenSession, createSession, closeSession, getSessionsInRange } from "../../lib/db";
-
-async function resetDb() {
-  await env.DB.prepare("DROP TABLE IF EXISTS sessions").run();
-  for (const stmt of schema.split(";").map((s) => s.trim()).filter(Boolean)) {
-    await env.DB.prepare(stmt).run();
-  }
-}
 
 beforeEach(resetDb);
 

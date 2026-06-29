@@ -12,6 +12,9 @@ export const onRequestGet: PagesFunction<Env> = async (ctx) => {
   if (!from || !to || !DATE.test(from) || !DATE.test(to)) {
     return json({ error: "invalid_range" }, 400);
   }
+  if (from > to) {
+    return json({ error: "invalid_range" }, 400);
+  }
   const sessions = await getSessionsInRange(ctx.env.DB, from, to);
   return json({ from, to, sessions, summary: summarize(sessions) });
 };

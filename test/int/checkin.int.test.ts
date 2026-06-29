@@ -1,13 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { env, fetchMock } from "cloudflare:test";
-import schema from "../../migrations/0001_init.sql?raw";
+import { resetDb } from "./helpers";
 import { onRequestPost } from "../../functions/api/checkin";
 import { getOpenSession } from "../../lib/db";
-
-async function resetDb() {
-  await env.DB.prepare("DROP TABLE IF EXISTS sessions").run();
-  for (const stmt of schema.split(";").map((s) => s.trim()).filter(Boolean)) await env.DB.prepare(stmt).run();
-}
 
 beforeEach(async () => {
   await resetDb();
@@ -41,5 +36,16 @@ describe("POST /api/checkin", () => {
     await post();
     const res = await post(); // no interceptor needed — should short-circuit before Slack
     expect(res.status).toBe(409);
+  });
+
+  it("returns 502 and creates no session when Slack fails", async () => {
+    fetchMock.get("https://slack.com").intercept({ path: "/api/chat.postMessage", method: "POST" })
+      .reply(200, JSON.stringify({ ok: false, error: "not_in_channel" }), { headers: { "content-type": "application/json" } });
+
+    const res = await post();
+    expect(res.status).toBe(502);
+    const body = (await res.json()) as any;
+    expect(body.error).toBe("slack_failed");
+    expect(await getOpenSession(env.DB)).toBeNull();
   });
 });

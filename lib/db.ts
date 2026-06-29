@@ -42,7 +42,8 @@ export async function closeSession(
     )
     .bind(c.checkout_at, c.checkout_local, c.duration_minutes, id)
     .first<Session>();
-  return row!;
+  if (!row) throw new Error("closeSession: session not found");
+  return row;
 }
 
 export async function getSessionsInRange(db: D1Database, from: string, to: string): Promise<Session[]> {

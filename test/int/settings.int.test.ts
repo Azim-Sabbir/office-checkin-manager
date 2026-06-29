@@ -22,4 +22,13 @@ describe("settings", () => {
     const body = (await (await onRequestGet({ request: new Request("https://x/api/settings"), env } as any)).json()) as any;
     expect(body.checkin_template).toBe("sign in {time}");
   });
+
+  it("rejects an oversized template and keeps the default", async () => {
+    await onRequestPut({
+      request: new Request("https://x/api/settings", { method: "PUT", body: JSON.stringify({ checkin_template: "x".repeat(201) }) }),
+      env,
+    } as any);
+    const body = (await (await onRequestGet({ request: new Request("https://x/api/settings"), env } as any)).json()) as any;
+    expect(body.checkin_template).toBe("signing in at {time}");
+  });
 });

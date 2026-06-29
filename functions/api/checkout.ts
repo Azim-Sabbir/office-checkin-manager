@@ -15,12 +15,16 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const time = localTime(now);
   const text = renderTemplate(template, { time });
 
-  await postMessage({
-    token: ctx.env.SLACK_USER_TOKEN,
-    channel: ctx.env.SLACK_CHANNEL_ID,
-    text,
-    threadTs: open.slack_ts,
-  });
+  try {
+    await postMessage({
+      token: ctx.env.SLACK_USER_TOKEN,
+      channel: ctx.env.SLACK_CHANNEL_ID,
+      text,
+      threadTs: open.slack_ts,
+    });
+  } catch (e) {
+    return json({ error: "slack_failed", detail: (e as Error).message }, 502);
+  }
 
   const session = await closeSession(db, open.id, {
     checkout_at: now.toISOString(),

@@ -1,13 +1,9 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { env } from "cloudflare:test";
-import schema from "../../migrations/0001_init.sql?raw";
+import { resetDb } from "./helpers";
 import { onRequestGet } from "../../functions/api/history";
 import { createSession, closeSession } from "../../lib/db";
 
-async function resetDb() {
-  await env.DB.prepare("DROP TABLE IF EXISTS sessions").run();
-  for (const stmt of schema.split(";").map((s) => s.trim()).filter(Boolean)) await env.DB.prepare(stmt).run();
-}
 beforeEach(resetDb);
 
 function get(qs: string) {
@@ -18,6 +14,10 @@ describe("GET /api/history", () => {
   it("400 on missing/invalid range", async () => {
     expect((await get("")).status).toBe(400);
     expect((await get("?from=bad&to=2026-06-29")).status).toBe(400);
+  });
+
+  it("400 on a reversed range", async () => {
+    expect((await get("?from=2026-12-01&to=2026-01-01")).status).toBe(400);
   });
 
   it("returns sessions + summary for a range", async () => {
