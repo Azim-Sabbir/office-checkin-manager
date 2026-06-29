@@ -2,7 +2,9 @@ import { describe, it, expect, vi } from "vitest";
 import { postMessage } from "../lib/slack";
 
 function mockFetch(payload: object) {
-  return vi.fn(async () => new Response(JSON.stringify(payload), { headers: { "content-type": "application/json" } }));
+  return vi.fn<(input: any, init?: any) => Promise<Response>>(
+    async () => new Response(JSON.stringify(payload), { headers: { "content-type": "application/json" } })
+  );
 }
 
 describe("postMessage", () => {

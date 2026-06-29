@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler pages dev public",
+    "typecheck": "tsc --noEmit",
     "test:unit": "vitest run --config vitest.config.ts",
     "test:int": "vitest run --config vitest.workers.config.ts",
     "test": "npm run test:unit && npm run test:int",
