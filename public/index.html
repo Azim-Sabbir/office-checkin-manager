@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Check-in</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Check-in" />
+  <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main id="app">
+    <header><h1>Check-in</h1></header>
+
+    <section class="hero">
+      <button id="toggle" class="big-btn" disabled>…</button>
+      <p id="statusLine" class="status-line"></p>
+    </section>
+
+    <section id="headline" class="card">
+      <h2>Last 30 days</h2>
+      <p id="headlineStats" class="big-stats">—</p>
+    </section>
+
+    <section class="history">
+      <div class="filters" id="filters">
+        <button data-preset="today">Today</button>
+        <button data-preset="yesterday">Yesterday</button>
+        <button data-preset="month">This month</button>
+        <button data-preset="last30" class="active">Last 30 days</button>
+        <button data-preset="custom">Custom</button>
+      </div>
+      <div id="customRange" class="custom-range hidden">
+        <input type="date" id="fromDate" /> → <input type="date" id="toDate" />
+        <button id="applyCustom">Apply</button>
+      </div>
+      <p id="rangeSummary" class="range-summary"></p>
+      <ul id="dayList" class="day-list"></ul>
+    </section>
+
+    <button id="settingsBtn" class="settings-btn" aria-label="Settings">⚙</button>
+
+    <dialog id="settingsDialog">
+      <form method="dialog" id="settingsForm">
+        <h2>Settings</h2>
+        <label>Access passcode<input type="password" id="passcodeInput" autocomplete="off" /></label>
+        <label>Check-in wording<input type="text" id="checkinTpl" placeholder="signing in at {time}" /></label>
+        <label>Check-out wording<input type="text" id="checkoutTpl" placeholder="signing out at {time}" /></label>
+        <menu>
+          <button value="cancel">Cancel</button>
+          <button id="saveSettings" value="save">Save</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <p id="toast" class="toast hidden"></p>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
