@@ -1,0 +1,25 @@
+import { describe, it, expect, beforeEach } from "vitest";
+import { env } from "cloudflare:test";
+import { onRequestGet, onRequestPut } from "../../functions/api/settings";
+
+beforeEach(async () => {
+  await env.SETTINGS.delete("checkin_template");
+  await env.SETTINGS.delete("checkout_template");
+});
+
+describe("settings", () => {
+  it("returns defaults when unset", async () => {
+    const body = (await (await onRequestGet({ request: new Request("https://x/api/settings"), env } as any)).json()) as any;
+    expect(body.checkin_template).toBe("signing in at {time}");
+    expect(body.checkout_template).toBe("signing out at {time}");
+  });
+
+  it("persists updates", async () => {
+    await onRequestPut({
+      request: new Request("https://x/api/settings", { method: "PUT", body: JSON.stringify({ checkin_template: "sign in {time}" }) }),
+      env,
+    } as any);
+    const body = (await (await onRequestGet({ request: new Request("https://x/api/settings"), env } as any)).json()) as any;
+    expect(body.checkin_template).toBe("sign in {time}");
+  });
+});
