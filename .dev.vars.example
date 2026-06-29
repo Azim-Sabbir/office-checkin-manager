@@ -1,0 +1,3 @@
+SLACK_USER_TOKEN=xoxp-...
+SLACK_CHANNEL_ID=C0105QFV7SP
+ACCESS_KEY=generate-with-openssl-rand-hex-32
