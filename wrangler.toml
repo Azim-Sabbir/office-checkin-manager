@@ -6,8 +6,8 @@ compatibility_flags = ["nodejs_compat"]
 [[d1_databases]]
 binding = "DB"
 database_name = "checkin-db"
-database_id = "REPLACE_AFTER_D1_CREATE"
+database_id = "18145d2a-2eb4-4965-bc88-f621fd78663b"
 
 [[kv_namespaces]]
 binding = "SETTINGS"
-id = "REPLACE_AFTER_KV_CREATE"
+id = "3ac975da717448feb8ee93ea2c279752"
