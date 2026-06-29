@@ -1,0 +1,54 @@
+export interface Session {
+  id: number;
+  work_date: string;
+  checkin_at: string;
+  checkin_local: string;
+  slack_ts: string;
+  checkout_at: string | null;
+  checkout_local: string | null;
+  duration_minutes: number | null;
+  status: "open" | "closed";
+}
+
+export async function getOpenSession(db: D1Database): Promise<Session | null> {
+  return await db
+    .prepare(`SELECT * FROM sessions WHERE status='open' ORDER BY id DESC LIMIT 1`)
+    .first<Session>();
+}
+
+export async function createSession(
+  db: D1Database,
+  s: { work_date: string; checkin_at: string; checkin_local: string; slack_ts: string }
+): Promise<Session> {
+  const row = await db
+    .prepare(
+      `INSERT INTO sessions (work_date, checkin_at, checkin_local, slack_ts, status)
+       VALUES (?, ?, ?, ?, 'open') RETURNING *`
+    )
+    .bind(s.work_date, s.checkin_at, s.checkin_local, s.slack_ts)
+    .first<Session>();
+  return row!;
+}
+
+export async function closeSession(
+  db: D1Database,
+  id: number,
+  c: { checkout_at: string; checkout_local: string; duration_minutes: number }
+): Promise<Session> {
+  const row = await db
+    .prepare(
+      `UPDATE sessions SET checkout_at=?, checkout_local=?, duration_minutes=?, status='closed'
+       WHERE id=? RETURNING *`
+    )
+    .bind(c.checkout_at, c.checkout_local, c.duration_minutes, id)
+    .first<Session>();
+  return row!;
+}
+
+export async function getSessionsInRange(db: D1Database, from: string, to: string): Promise<Session[]> {
+  const res = await db
+    .prepare(`SELECT * FROM sessions WHERE work_date >= ? AND work_date <= ? ORDER BY work_date DESC, id DESC`)
+    .bind(from, to)
+    .all<Session>();
+  return res.results ?? [];
+}
