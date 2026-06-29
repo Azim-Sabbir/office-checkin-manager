@@ -1,0 +1,22 @@
+# Secrets — NEVER commit these
+creadentials.json
+credentials.json
+*token*.txt
+user-oauth-token.txt
+boy-user-oauth-token.txt
+.dev.vars
+.env
+.env.*
+
+# Cloudflare / Wrangler
+.wrangler/
+dist/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
