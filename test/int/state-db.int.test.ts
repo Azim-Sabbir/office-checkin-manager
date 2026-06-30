@@ -45,9 +45,18 @@ describe("state-machine db helpers", () => {
     expect(row?.status).toBe("abandoned");
   });
 
-  it("the partial unique index rejects a second open session", async () => {
+  it("the per-day unique index rejects a second open session on the same date", async () => {
     await open("2026-06-29", "1.1");
-    await expect(open("2026-06-30", "2.2")).rejects.toThrow();
+    await expect(open("2026-06-29", "2.2")).rejects.toThrow();
+  });
+
+  it("the per-day unique index allows two open sessions on different dates", async () => {
+    const a = await open("2026-06-29", "1.1");
+    const b = await open("2026-06-30", "2.2");
+    expect(a.work_date).toBe("2026-06-29");
+    expect(b.work_date).toBe("2026-06-30");
+    const c = await env.DB.prepare("SELECT COUNT(*) AS c FROM sessions WHERE status='open'").first<{ c: number }>();
+    expect(c?.c).toBe(2);
   });
 
   it("deleteSessionsOn removes all rows for a date and returns the count", async () => {

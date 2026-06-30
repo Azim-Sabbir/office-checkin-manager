@@ -8,6 +8,7 @@ export interface Session {
   checkout_local: string | null;
   duration_minutes: number | null;
   status: "open" | "closed" | "abandoned";
+  source: string;
 }
 
 export async function getOpenSession(db: D1Database): Promise<Session | null> {
@@ -16,16 +17,55 @@ export async function getOpenSession(db: D1Database): Promise<Session | null> {
     .first<Session>();
 }
 
+export async function getOpenSessionOn(db: D1Database, workDate: string): Promise<Session | null> {
+  return await db
+    .prepare(`SELECT * FROM sessions WHERE work_date=? AND status='open' ORDER BY id DESC LIMIT 1`)
+    .bind(workDate)
+    .first<Session>();
+}
+
 export async function createSession(
   db: D1Database,
-  s: { work_date: string; checkin_at: string; checkin_local: string; slack_ts: string }
+  s: { work_date: string; checkin_at: string; checkin_local: string; slack_ts: string; source?: string }
 ): Promise<Session> {
   const row = await db
     .prepare(
-      `INSERT INTO sessions (work_date, checkin_at, checkin_local, slack_ts, status)
-       VALUES (?, ?, ?, ?, 'open') RETURNING *`
+      `INSERT INTO sessions (work_date, checkin_at, checkin_local, slack_ts, status, source)
+       VALUES (?, ?, ?, ?, 'open', ?) RETURNING *`
     )
-    .bind(s.work_date, s.checkin_at, s.checkin_local, s.slack_ts)
+    .bind(s.work_date, s.checkin_at, s.checkin_local, s.slack_ts, s.source ?? "auto")
+    .first<Session>();
+  return row!;
+}
+
+export async function insertCompletedSession(
+  db: D1Database,
+  s: {
+    work_date: string;
+    checkin_at: string;
+    checkin_local: string;
+    slack_ts: string;
+    checkout_at: string;
+    checkout_local: string;
+    duration_minutes: number;
+    source: string;
+  }
+): Promise<Session> {
+  const row = await db
+    .prepare(
+      `INSERT INTO sessions (work_date, checkin_at, checkin_local, slack_ts, checkout_at, checkout_local, duration_minutes, status, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'closed', ?) RETURNING *`
+    )
+    .bind(
+      s.work_date,
+      s.checkin_at,
+      s.checkin_local,
+      s.slack_ts,
+      s.checkout_at,
+      s.checkout_local,
+      s.duration_minutes,
+      s.source
+    )
     .first<Session>();
   return row!;
 }
