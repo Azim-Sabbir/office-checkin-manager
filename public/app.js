@@ -25,6 +25,10 @@ async function api(path, opts = {}) {
 
 function fmtDur(min) { const h = Math.floor(min / 60); const m = min % 60; return `${h}h ${String(m).padStart(2, "0")}m`; }
 
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+// "2026-04-15" -> "April 15, 2026"
+function fmtDate(dateStr) { const [y, m, d] = String(dateStr).split("-").map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; }
+
 function toast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg; t.classList.remove("hidden");
@@ -168,7 +172,7 @@ async function loadChart() {
   const anchor = shift(today, state.weekOffset * 7);
   const wr = weekRange(anchor, state.weekStart);
   document.getElementById("weekChart").querySelector("h2").textContent =
-    state.weekOffset === 0 ? "This week" : `Week of ${wr.from}`;
+    state.weekOffset === 0 ? "This week" : `Week of ${fmtDate(wr.from)}`;
   try {
     const sessions = await fetchSessions(wr.from, wr.to);
     const week = weekBars(wr.from, sessions, state.weekendDays);
@@ -203,7 +207,7 @@ function renderStaleBanner() {
   const banner = document.getElementById("staleBanner");
   if (state.staleOpen && state.staleOpen.work_date) {
     document.getElementById("staleText").textContent =
-      `You didn't sign out on ${state.staleOpen.work_date} — you can fix it later.`;
+      `You didn't sign out on ${fmtDate(state.staleOpen.work_date)} — you can fix it later.`;
     banner.classList.remove("hidden");
   } else {
     banner.classList.add("hidden");
@@ -229,7 +233,7 @@ async function loadHistory() {
   }
   const data = await (await api(`/history?from=${range.from}&to=${range.to}`)).json();
   document.getElementById("rangeSummary").textContent =
-    `${range.from} → ${range.to} · ${data.summary.days} days · Avg ${fmtDur(data.summary.avgMinutes)} · Total ${fmtDur(data.summary.totalMinutes)}`;
+    `${fmtDate(range.from)} → ${fmtDate(range.to)} · ${data.summary.days} days · Avg ${fmtDur(data.summary.avgMinutes)} · Total ${fmtDur(data.summary.totalMinutes)}`;
   // Filter-driven Daily Avg: weekend-excluded, colored vs target.
   const avg = dailyAvg(data.sessions, state.weekendDays);
   const avgEl = document.getElementById("rangeDailyAvg");
@@ -241,7 +245,7 @@ async function loadHistory() {
     const li = document.createElement("li");
     const right = s.duration_minutes != null ? fmtDur(s.duration_minutes) : "open";
     const mark = s.source === "manual" ? ` <span class="manual-mark" title="Manual entry">✎</span>` : "";
-    li.innerHTML = `<span>${s.work_date} · ${s.checkin_local}${s.checkout_local ? " → " + s.checkout_local : ""}${mark}</span><span class="dur">${right}</span>`;
+    li.innerHTML = `<span>${fmtDate(s.work_date)} · ${s.checkin_local}${s.checkout_local ? " → " + s.checkout_local : ""}${mark}</span><span class="dur">${right}</span>`;
     ul.appendChild(li);
   }
 }
