@@ -105,20 +105,27 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const checkout_local = formatHM12(checkoutTime!);
   const duration_minutes = minutesBetween(checkin_at, checkout_at);
 
-  // Replace: clear any existing rows for that date before inserting the new one.
-  await deleteSessionsOn(db, date);
-
+  // Post to Slack BEFORE touching the DB so a failed post never destroys the
+  // date's existing history (the "Replace" delete must only run on success).
   let ts = "";
   if (sendSlack) {
     const inTpl = (await ctx.env.SETTINGS.get("checkin_template")) ?? "signing in at {time}";
     const outTpl = (await ctx.env.SETTINGS.get("checkout_template")) ?? "signing out at {time}";
     try {
+      // Residual non-atomicity: if the sign-in post succeeds but the threaded
+      // sign-out post throws, an orphan sign-in message may remain in Slack with
+      // no DB row. That is an inherent limitation of two separate Slack calls and
+      // is accepted here — we do not attempt to roll back the first message.
       ts = (await post(renderTemplate(inTpl, { time: checkin_local }))).ts;
       await post(renderTemplate(outTpl, { time: checkout_local }), ts);
     } catch (e) {
       return json({ error: "slack_failed", detail: (e as Error).message }, 502);
     }
   }
+
+  // Only now that the post(s) succeeded (or were skipped): clear any existing
+  // rows for that date, then insert the new completed session.
+  await deleteSessionsOn(db, date);
 
   const session = await insertCompletedSession(db, {
     work_date: date,

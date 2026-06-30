@@ -206,4 +206,52 @@ describe("POST /api/manual", () => {
 
     expect(await getOpenSessionOn(env.DB, DATE)).toBeNull();
   });
+
+  it("Slack failure on a send-to-slack fullday → 502, existing row preserved, no new row", async () => {
+    // Seed a valid existing closed row for the date (history that must survive a failed post).
+    const seeded = await env.DB.prepare(
+      `INSERT INTO sessions (work_date, checkin_at, checkin_local, slack_ts, checkout_at, checkout_local, duration_minutes, status, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'closed', ?) RETURNING *`
+    )
+      .bind(
+        DATE,
+        DATE + "T03:00:00.000Z",
+        "09:00 am",
+        "",
+        DATE + "T11:00:00.000Z",
+        "05:00 pm",
+        480,
+        "auto"
+      )
+      .first<any>();
+
+    // The FIRST (sign-in) post fails: Slack returns ok:false.
+    fetchMock
+      .get("https://slack.com")
+      .intercept({ path: "/api/chat.postMessage", method: "POST" })
+      .reply(200, JSON.stringify({ ok: false, error: "not_in_channel" }), {
+        headers: { "content-type": "application/json" },
+      });
+
+    const res = await post({
+      mode: "fullday",
+      date: DATE,
+      checkinTime: "09:11",
+      checkoutTime: "17:11",
+      sendSlack: true,
+    });
+    expect(res.status).toBe(502);
+    expect((await res.json() as any).error).toBe("slack_failed");
+
+    // (b) The seeded row STILL EXISTS — history was not destroyed.
+    const stillThere = await env.DB.prepare("SELECT * FROM sessions WHERE id=?")
+      .bind(seeded.id)
+      .first();
+    expect(stillThere).not.toBeNull();
+
+    // (c) No new row was inserted for that date beyond the seed.
+    const rows = await env.DB.prepare("SELECT * FROM sessions WHERE work_date=?").bind(DATE).all();
+    expect(rows.results?.length).toBe(1);
+    expect((rows.results?.[0] as any).id).toBe(seeded.id);
+  });
 });
