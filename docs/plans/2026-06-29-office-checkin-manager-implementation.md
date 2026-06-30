@@ -14,7 +14,7 @@
 - Bangladesh time = `UTC + 6h`, no DST.
 - DRY (shared helpers in `lib/`), YAGNI (no v2 features), TDD where logic is non-trivial, commit after every passing task.
 - Secrets NEVER committed — already protected by `.gitignore`.
-- Real Slack credentials live in `creadentials.json` (gitignored): `userOauthToken` = `xoxp-…`, `slackChannleId` = `C0105QFV7SP`. These go into Cloudflare secrets / `.dev.vars`, never into source.
+- Real Slack credentials live in `creadentials.json` (gitignored): `userOauthToken` = `xoxp-…` and `checkinTestChanlleId` (the private test channel). These go into Cloudflare secrets / `.dev.vars`, never into source. NOTE: a fail-safe `TEST_MODE` (default ON) forces all posts to the test channel; the real channel id is intentionally not stored while testing.
 
 ---
 
@@ -142,7 +142,9 @@ id = "REPLACE_AFTER_KV_CREATE"
 
 ```
 SLACK_USER_TOKEN=xoxp-...
-SLACK_CHANNEL_ID=C0105QFV7SP
+TEST_MODE=true
+SLACK_TEST_CHANNEL_ID=C...private-test-channel
+SLACK_CHANNEL_ID=
 ACCESS_KEY=generate-with-openssl-rand-hex-32
 ```
 
@@ -1571,7 +1573,9 @@ self.addEventListener("fetch", (e) => {
 
 **Step 1: Create `.dev.vars`** (gitignored) from `.dev.vars.example`, filling:
 - `SLACK_USER_TOKEN` = `userOauthToken` from `creadentials.json`
-- `SLACK_CHANNEL_ID` = `C0105QFV7SP`
+- `TEST_MODE` = `true` (keep ON while testing)
+- `SLACK_TEST_CHANNEL_ID` = `checkinTestChanlleId` from `creadentials.json`
+- `SLACK_CHANNEL_ID` = leave empty while testing
 - `ACCESS_KEY` = output of `openssl rand -hex 32`
 
 **Step 2: Apply local migration** — `npm run db:local`

@@ -1,3 +1,9 @@
 SLACK_USER_TOKEN=xoxp-...
-SLACK_CHANNEL_ID=C0105QFV7SP
+# Test mode is ON by default. It only turns OFF when set to exactly "false".
+# While on, posts ALWAYS go to SLACK_TEST_CHANNEL_ID. Do not set "false"
+# without explicit intent — it would post to the real channel.
+TEST_MODE=true
+SLACK_TEST_CHANNEL_ID=C...your-private-test-channel
+# Production channel — leave UNSET while testing.
+SLACK_CHANNEL_ID=
 ACCESS_KEY=generate-with-openssl-rand-hex-32

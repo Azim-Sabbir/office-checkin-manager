@@ -3,6 +3,7 @@ import { postMessage } from "../../lib/slack";
 import { renderTemplate } from "../../lib/templates";
 import { workDate, localTime } from "../../lib/time";
 import { json } from "../../lib/http";
+import { resolveChannel } from "../../lib/channel";
 import type { Env } from "../../lib/env";
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
@@ -15,11 +16,18 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const time = localTime(now);
   const text = renderTemplate(template, { time });
 
+  let channel: string;
+  try {
+    channel = resolveChannel(ctx.env);
+  } catch (e) {
+    return json({ error: "config_error", detail: (e as Error).message }, 500);
+  }
+
   let result;
   try {
     result = await postMessage({
       token: ctx.env.SLACK_USER_TOKEN,
-      channel: ctx.env.SLACK_CHANNEL_ID,
+      channel,
       text,
     });
   } catch (e) {

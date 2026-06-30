@@ -43,7 +43,10 @@ A personal **PWA** (added to the iPhone home screen) with essentially one button
 - **Token acquisition (one-time):** create a Slack app → add `chat:write` under
   **User Token Scopes** → Install/Reinstall to Workspace ("Startise") → copy the
   **User OAuth Token** (`xoxp-`). May require a one-tap admin approval.
-- **Channel:** `#wpdev-checkin`, ID `C0105QFV7SP`.
+- **Channel:** target channel is `#wpdev-checkin`, but during testing a
+  fail-safe `TEST_MODE` (default ON) forces all posts to a private test channel
+  (`SLACK_TEST_CHANNEL_ID`). The production channel id is intentionally not
+  stored anywhere while testing.
 - **Check-in:** `chat.postMessage` with `channel`, `text` = `signing in at {time}`.
   Save the returned `ts` (message id).
 - **Check-out:** `chat.postMessage` with `channel`, `text` = `signing out at {time}`,

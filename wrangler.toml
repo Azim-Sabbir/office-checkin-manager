@@ -3,6 +3,12 @@ pages_build_output_dir = "public"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Test mode is ON. While on, posts ALWAYS go to the test channel
+# (SLACK_TEST_CHANNEL_ID), never the real one. Do not set this to "false"
+# without explicit confirmation from the user.
+[vars]
+TEST_MODE = "true"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "checkin-db"
