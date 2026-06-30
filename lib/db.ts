@@ -53,3 +53,20 @@ export async function getSessionsInRange(db: D1Database, from: string, to: strin
     .all<Session>();
   return res.results ?? [];
 }
+
+export async function hasClosedSessionOn(db: D1Database, workDate: string): Promise<boolean> {
+  const row = await db
+    .prepare(`SELECT 1 FROM sessions WHERE work_date=? AND status='closed' LIMIT 1`)
+    .bind(workDate)
+    .first();
+  return !!row;
+}
+
+export async function abandonSession(db: D1Database, id: number): Promise<void> {
+  await db.prepare(`UPDATE sessions SET status='abandoned' WHERE id=?`).bind(id).run();
+}
+
+export async function deleteSessionsOn(db: D1Database, workDate: string): Promise<number> {
+  const res = await db.prepare(`DELETE FROM sessions WHERE work_date=?`).bind(workDate).run();
+  return res.meta.changes ?? 0;
+}
