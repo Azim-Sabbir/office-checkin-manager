@@ -52,6 +52,22 @@ dialog button { padding:8px 14px; border-radius:8px; border:none; cursor:pointer
 .danger-btn { display:block; width:100%; margin:8px 0 0; padding:8px 14px; border-radius:8px; border:1px solid #7f1d1d;
   background:transparent; color:#fca5a5; cursor:pointer; }
 .danger-btn:active { background:#7f1d1d; color:#fff; }
+.more-btn { display:block; width:100%; margin:8px 0 0; padding:8px 14px; border-radius:8px; border:1px solid #334155;
+  background:transparent; color:var(--text); cursor:pointer; }
+.more-btn:active { background:#334155; }
+.mode-fieldset { border:1px solid #334155; border-radius:10px; padding:8px 12px 4px; margin:12px 0 0; }
+.mode-fieldset legend { font-size:.8rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding:0 4px; }
+.radio-label { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:.9rem; }
+.radio-label input { width:auto; margin-top:0; }
+.time-row { margin:12px 0 0; }
+.time-row label { display:block; margin:0 0 4px; font-size:.9rem; }
+.time-stepper { display:flex; align-items:center; gap:8px; }
+.time-stepper input { flex:1; margin-top:0; }
+.step-btn { flex:0 0 auto; width:40px; height:40px; border-radius:8px; border:1px solid #334155;
+  background:var(--bg); color:var(--text); font-size:1.3rem; line-height:1; cursor:pointer; }
+.step-btn:active { background:#334155; }
+.primary-btn { background:var(--out); color:#0b1220; font-weight:600; }
+.day-list .manual-mark { color:var(--muted); margin-left:6px; font-size:.85em; }
 .toast { position:fixed; bottom:80px; left:50%; transform:translateX(-50%); background:#334155;
   padding:10px 16px; border-radius:8px; max-width:90%; text-align:center; }
 .hidden { display:none; }

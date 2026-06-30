@@ -60,10 +60,50 @@
         <label>Check-in wording<input type="text" id="checkinTpl" placeholder="signing in at {time}" /></label>
         <label>Check-out wording<input type="text" id="checkoutTpl" placeholder="signing out at {time}" /></label>
         <label class="checkbox-label"><input type="checkbox" id="broadcastSignout" /> Also post sign-out to the channel</label>
+        <button type="button" id="manualEntryBtn" class="more-btn">Manual entry / backfill…</button>
         <button type="button" id="resetTodayBtn" class="danger-btn">Reset today</button>
         <menu>
           <button value="cancel">Cancel</button>
           <button id="saveSettings" value="save">Save</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="manualDialog">
+      <form method="dialog" id="manualForm">
+        <h2>Manual entry</h2>
+
+        <fieldset class="mode-fieldset">
+          <legend>What to record</legend>
+          <label class="radio-label"><input type="radio" name="manualMode" value="checkin" /> Check in</label>
+          <label class="radio-label"><input type="radio" name="manualMode" value="checkout" /> Check out</label>
+          <label class="radio-label"><input type="radio" name="manualMode" value="fullday" checked /> Full workday</label>
+        </fieldset>
+
+        <label>Date<input type="date" id="manualDate" required /></label>
+
+        <div class="time-row" id="manualCheckinRow">
+          <label for="manualCheckinTime">Check-in time</label>
+          <div class="time-stepper">
+            <button type="button" class="step-btn" data-step="-1" data-target="manualCheckinTime" aria-label="Check-in one minute earlier">−</button>
+            <input type="time" id="manualCheckinTime" step="60" />
+            <button type="button" class="step-btn" data-step="1" data-target="manualCheckinTime" aria-label="Check-in one minute later">+</button>
+          </div>
+        </div>
+
+        <div class="time-row" id="manualCheckoutRow">
+          <label for="manualCheckoutTime">Check-out time</label>
+          <div class="time-stepper">
+            <button type="button" class="step-btn" data-step="-1" data-target="manualCheckoutTime" aria-label="Check-out one minute earlier">−</button>
+            <input type="time" id="manualCheckoutTime" step="60" />
+            <button type="button" class="step-btn" data-step="1" data-target="manualCheckoutTime" aria-label="Check-out one minute later">+</button>
+          </div>
+        </div>
+
+        <menu>
+          <button type="button" value="cancel" id="manualCancel">Cancel</button>
+          <button type="button" id="manualAdjustOnly">Adjust only</button>
+          <button type="button" id="manualSendSlack" class="primary-btn">Send to Slack</button>
         </menu>
       </form>
     </dialog>
