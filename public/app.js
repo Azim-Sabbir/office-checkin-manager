@@ -1,9 +1,16 @@
 import { presetRange, dhakaDate, shift } from "/lib/ranges.js";
+import { weekRange, monthRange, parseWeekend, totalMinutes, dailyAvg, weekBars } from "/lib/week.js";
 
 const API = "/api";
 const KEY_STORE = "checkin.accessKey";
 const HOLD_MS = 700;
-let state = { status: "out", open: null, staleOpen: null, testMode: false, activePreset: "last30" };
+const WEEK_OFFSET_MIN = -12;
+let state = {
+  status: "out", open: null, staleOpen: null, testMode: false, activePreset: "last30",
+  // Work-schedule settings (loaded from /api/settings).
+  targetMinutes: 480, weekendDays: [5, 6], weekStart: 0,
+  weekOffset: 0, weekLoading: false,
+};
 
 function accessKey() { return localStorage.getItem(KEY_STORE) || ""; }
 
@@ -80,6 +87,121 @@ function renderHeadline(last30) {
     `Avg ${fmtDur(last30.avgMinutes)} · ${last30.days} days · ${fmtDur(last30.totalMinutes)} total`;
 }
 
+// --- Work-schedule settings + chart/summary ---
+
+async function loadSchedule() {
+  try {
+    const s = await (await api("/settings")).json();
+    const tm = parseInt(s.target_minutes, 10);
+    state.targetMinutes = Number.isFinite(tm) && tm > 0 ? tm : 480;
+    state.weekendDays = parseWeekend(s.weekend_days);
+    const ws = parseInt(s.week_start, 10);
+    state.weekStart = Number.isFinite(ws) && ws >= 0 && ws <= 6 ? ws : 0;
+  } catch {
+    /* keep defaults */
+  }
+}
+
+async function fetchSessions(from, to) {
+  const data = await (await api(`/history?from=${from}&to=${to}`)).json();
+  return data.sessions || [];
+}
+
+async function loadSummaryCards() {
+  const today = dhakaDate(new Date());
+  const mr = monthRange(today);
+  const wr = weekRange(today, state.weekStart);
+  try {
+    const [monthSessions, weekSessions] = await Promise.all([
+      fetchSessions(mr.from, mr.to),
+      fetchSessions(wr.from, wr.to),
+    ]);
+    document.getElementById("monthTotal").textContent = fmtDur(totalMinutes(monthSessions));
+    document.getElementById("weekTotal").textContent = fmtDur(totalMinutes(weekSessions));
+  } catch {
+    /* unauthorized handled by toast */
+  }
+}
+
+function setWeekNavState() {
+  document.getElementById("weekPrev").disabled = state.weekLoading || state.weekOffset <= WEEK_OFFSET_MIN;
+  document.getElementById("weekNext").disabled = state.weekLoading || state.weekOffset >= 0;
+}
+
+function renderChart(week) {
+  const body = document.getElementById("weekChartBody");
+  const target = state.targetMinutes;
+  const maxBar = week.bars.reduce((m, b) => Math.max(m, b.minutes), 0);
+  const scaleMax = Math.max(target, maxBar) || 1;
+
+  const W = 320, H = 160, padBottom = 22, padTop = 8;
+  const plotH = H - padBottom - padTop;
+  const slot = W / 7;
+  const barW = slot * 0.56;
+  const y = (min) => padTop + plotH * (1 - min / scaleMax);
+
+  const bars = week.bars.map((b, i) => {
+    const cx = slot * i + slot / 2;
+    const x = cx - barW / 2;
+    let cls;
+    if (b.isWeekend) cls = "bar-weekend";
+    else if (b.minutes <= 0) cls = "bar-empty";
+    else cls = b.minutes >= target ? "bar-good" : "bar-bad";
+    // Workday zero -> faint empty slot (thin placeholder at baseline).
+    const isEmptyWork = !b.isWeekend && b.minutes <= 0;
+    const top = isEmptyWork ? padTop + plotH - 3 : y(b.minutes);
+    const h = Math.max(isEmptyWork ? 3 : 0, padTop + plotH - top);
+    const track = `<rect class="bar-track" x="${x.toFixed(1)}" y="${padTop}" width="${barW.toFixed(1)}" height="${plotH}" rx="3"></rect>`;
+    const rect = `<rect class="${cls}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3"></rect>`;
+    const label = `<text class="day-label" x="${cx.toFixed(1)}" y="${H - 6}">${b.label}</text>`;
+    return track + rect + label;
+  }).join("");
+
+  const ty = y(target).toFixed(1);
+  const targetLine = `<line class="target-line" x1="0" y1="${ty}" x2="${W}" y2="${ty}"></line>`;
+
+  body.innerHTML =
+    `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bars}${targetLine}</svg>`;
+
+  document.getElementById("weekStats").textContent =
+    `Avg ${fmtDur(week.avg)} · Best ${fmtDur(week.best)} · Low ${fmtDur(week.low)}`;
+}
+
+async function loadChart() {
+  state.weekLoading = true;
+  setWeekNavState();
+  document.getElementById("weekLoading").classList.remove("hidden");
+  const today = dhakaDate(new Date());
+  const anchor = shift(today, state.weekOffset * 7);
+  const wr = weekRange(anchor, state.weekStart);
+  document.getElementById("weekChart").querySelector("h2").textContent =
+    state.weekOffset === 0 ? "This week" : `Week of ${wr.from}`;
+  try {
+    const sessions = await fetchSessions(wr.from, wr.to);
+    const week = weekBars(wr.from, sessions, state.weekendDays);
+    renderChart(week);
+  } catch {
+    /* unauthorized handled by toast */
+  } finally {
+    state.weekLoading = false;
+    document.getElementById("weekLoading").classList.add("hidden");
+    setWeekNavState();
+  }
+}
+
+function wireWeekNav() {
+  document.getElementById("weekPrev").addEventListener("click", () => {
+    if (state.weekLoading || state.weekOffset <= WEEK_OFFSET_MIN) return;
+    state.weekOffset -= 1;
+    loadChart();
+  });
+  document.getElementById("weekNext").addEventListener("click", () => {
+    if (state.weekLoading || state.weekOffset >= 0) return;
+    state.weekOffset += 1;
+    loadChart();
+  });
+}
+
 function renderTestBadge() {
   document.getElementById("testBadge").classList.toggle("hidden", !state.testMode);
 }
@@ -115,6 +237,11 @@ async function loadHistory() {
   const data = await (await api(`/history?from=${range.from}&to=${range.to}`)).json();
   document.getElementById("rangeSummary").textContent =
     `${range.from} → ${range.to} · ${data.summary.days} days · Avg ${fmtDur(data.summary.avgMinutes)} · Total ${fmtDur(data.summary.totalMinutes)}`;
+  // Filter-driven Daily Avg: weekend-excluded, colored vs target.
+  const avg = dailyAvg(data.sessions, state.weekendDays);
+  const avgEl = document.getElementById("rangeDailyAvg");
+  const cls = avg.avgMinutes >= state.targetMinutes ? "avg-good" : "avg-bad";
+  avgEl.innerHTML = `Daily Avg <span class="${cls}">${fmtDur(avg.avgMinutes)}</span> · ${avg.days} workdays`;
   const ul = document.getElementById("dayList");
   ul.innerHTML = "";
   for (const s of data.sessions) {
@@ -295,6 +422,13 @@ async function openSettings() {
       document.getElementById("checkinTpl").value = s.checkin_template;
       document.getElementById("checkoutTpl").value = s.checkout_template;
       document.getElementById("broadcastSignout").checked = s.broadcast_signout === "true";
+      const tm = parseInt(s.target_minutes, 10);
+      document.getElementById("targetHours").value = (Number.isFinite(tm) ? tm : 480) / 60;
+      const weekend = parseWeekend(s.weekend_days);
+      document.querySelectorAll(".weekend-day").forEach((cb) => {
+        cb.checked = weekend.includes(Number(cb.value));
+      });
+      document.getElementById("weekStart").value = String(parseInt(s.week_start, 10) || 0);
     } catch {}
   }
   document.getElementById("settingsDialog").showModal();
@@ -306,14 +440,24 @@ function wireSettings() {
   document.getElementById("settingsForm").addEventListener("submit", async (e) => {
     if (e.submitter && e.submitter.value === "save") {
       localStorage.setItem(KEY_STORE, document.getElementById("passcodeInput").value.trim());
+      const hours = parseFloat(document.getElementById("targetHours").value);
+      const targetMinutes = Number.isFinite(hours) ? String(Math.round(hours * 60)) : "480";
+      const weekendDays = [...document.querySelectorAll(".weekend-day:checked")]
+        .map((cb) => cb.value).join(",");
+      const weekStart = document.getElementById("weekStart").value;
       try {
         await api("/settings", { method: "PUT", body: JSON.stringify({
           checkin_template: document.getElementById("checkinTpl").value,
           checkout_template: document.getElementById("checkoutTpl").value,
           broadcast_signout: document.getElementById("broadcastSignout").checked ? "true" : "false",
+          target_minutes: targetMinutes,
+          weekend_days: weekendDays,
+          week_start: weekStart,
         })});
         toast("Saved");
+        await loadSchedule();
         await loadStatus(); await loadHistory();
+        await loadSummaryCards(); await loadChart();
       } catch {}
     }
   });
@@ -324,9 +468,13 @@ async function init() {
   document.getElementById("staleDismiss").addEventListener("click", () => {
     document.getElementById("staleBanner").classList.add("hidden");
   });
-  wireFilters(); wireSettings(); wireManual();
+  wireFilters(); wireSettings(); wireManual(); wireWeekNav();
   if (!accessKey()) { openSettings(); return; }
-  try { await loadStatus(); await loadHistory(); }
+  try {
+    await loadSchedule();
+    await loadStatus(); await loadHistory();
+    await loadSummaryCards(); await loadChart();
+  }
   catch { /* unauthorized handled by toast */ }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 }

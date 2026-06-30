@@ -35,6 +35,30 @@
       <p id="headlineStats" class="big-stats">—</p>
     </section>
 
+    <section class="summary-cards">
+      <div class="card mini-card">
+        <h2>Month Total</h2>
+        <p id="monthTotal" class="big-stats">—</p>
+      </div>
+      <div class="card mini-card">
+        <h2>Week Total</h2>
+        <p id="weekTotal" class="big-stats">—</p>
+      </div>
+    </section>
+
+    <section id="weekChart" class="card">
+      <div class="chart-head">
+        <button id="weekPrev" class="week-nav" aria-label="Previous week">‹</button>
+        <div class="chart-stats">
+          <h2>This week</h2>
+          <p id="weekStats" class="chart-stats-line">—</p>
+        </div>
+        <button id="weekNext" class="week-nav" aria-label="Next week">›</button>
+      </div>
+      <div id="weekChartBody" class="chart-body" role="img" aria-label="Weekly hours chart"></div>
+      <p id="weekLoading" class="chart-loading hidden">Loading week…</p>
+    </section>
+
     <section class="history">
       <div class="filters" id="filters">
         <button data-preset="today">Today</button>
@@ -48,6 +72,7 @@
         <button id="applyCustom">Apply</button>
       </div>
       <p id="rangeSummary" class="range-summary"></p>
+      <p id="rangeDailyAvg" class="range-summary daily-avg"></p>
       <ul id="dayList" class="day-list"></ul>
     </section>
 
@@ -60,6 +85,30 @@
         <label>Check-in wording<input type="text" id="checkinTpl" placeholder="signing in at {time}" /></label>
         <label>Check-out wording<input type="text" id="checkoutTpl" placeholder="signing out at {time}" /></label>
         <label class="checkbox-label"><input type="checkbox" id="broadcastSignout" /> Also post sign-out to the channel</label>
+
+        <label>Target hours per day<input type="number" id="targetHours" min="0.5" max="24" step="0.5" /></label>
+
+        <fieldset class="mode-fieldset weekend-fieldset">
+          <legend>Weekend days</legend>
+          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="0" /> Sun</label>
+          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="1" /> Mon</label>
+          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="2" /> Tue</label>
+          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="3" /> Wed</label>
+          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="4" /> Thu</label>
+          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="5" /> Fri</label>
+          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="6" /> Sat</label>
+        </fieldset>
+
+        <label>Week starts on<select id="weekStart">
+          <option value="0">Sunday</option>
+          <option value="1">Monday</option>
+          <option value="2">Tuesday</option>
+          <option value="3">Wednesday</option>
+          <option value="4">Thursday</option>
+          <option value="5">Friday</option>
+          <option value="6">Saturday</option>
+        </select></label>
+
         <button type="button" id="manualEntryBtn" class="more-btn">Manual entry / backfill…</button>
         <button type="button" id="resetTodayBtn" class="danger-btn">Reset today</button>
         <menu>

@@ -37,6 +37,34 @@ header h1 { text-align:center; font-size:1.25rem; }
 .custom-range { display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
 .custom-range input { background:var(--card); color:var(--text); border:1px solid #334155; border-radius:8px; padding:6px; }
 .range-summary { color:var(--muted); font-size:.85rem; }
+.daily-avg { margin-top:0; }
+.daily-avg .avg-good { color:var(--out); font-weight:600; }
+.daily-avg .avg-bad { color:#ef4444; font-weight:600; }
+
+/* Month/Week total cards side by side */
+.summary-cards { display:flex; gap:12px; margin:16px 0; }
+.summary-cards .mini-card { flex:1; margin:0; }
+.mini-card .big-stats { font-size:1.1rem; }
+
+/* Weekly chart */
+#weekChart .chart-head { display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+.chart-stats { flex:1; text-align:center; }
+.chart-stats h2 { margin:0; }
+.chart-stats-line { margin:2px 0 0; font-size:.85rem; color:var(--text); font-variant-numeric:tabular-nums; }
+.week-nav { flex:0 0 auto; width:36px; height:36px; border-radius:8px; border:1px solid #334155;
+  background:var(--bg); color:var(--text); font-size:1.2rem; line-height:1; cursor:pointer; }
+.week-nav:active:not(:disabled) { background:#334155; }
+.week-nav:disabled { opacity:.35; cursor:default; }
+.chart-body { position:relative; height:160px; }
+.chart-loading { text-align:center; color:var(--muted); font-size:.85rem; margin:8px 0 0; }
+.chart-svg { width:100%; height:100%; display:block; overflow:visible; }
+.chart-svg .bar-good { fill:var(--out); }
+.chart-svg .bar-bad { fill:#ef4444; }
+.chart-svg .bar-weekend { fill:#475569; }
+.chart-svg .bar-empty { fill:#293548; }
+.chart-svg .bar-track { fill:#243047; opacity:.55; }
+.chart-svg .target-line { stroke:#cbd5e1; stroke-width:1; stroke-dasharray:4 3; }
+.chart-svg .day-label { fill:var(--muted); font-size:11px; text-anchor:middle; font-family:inherit; }
 .day-list { list-style:none; padding:0; margin:0; }
 .day-list li { display:flex; justify-content:space-between; padding:10px 4px; border-bottom:1px solid #1f2a3a; font-variant-numeric:tabular-nums; }
 .day-list .dur { font-weight:600; }
@@ -55,6 +83,9 @@ dialog button { padding:8px 14px; border-radius:8px; border:none; cursor:pointer
 .more-btn { display:block; width:100%; margin:8px 0 0; padding:8px 14px; border-radius:8px; border:1px solid #334155;
   background:transparent; color:var(--text); cursor:pointer; }
 .more-btn:active { background:#334155; }
+.weekend-fieldset { display:flex; flex-wrap:wrap; gap:4px 16px; }
+.weekend-fieldset .checkbox-label { margin:6px 0; font-size:.85rem; }
+dialog select { width:100%; margin-top:4px; padding:8px; border-radius:8px; border:1px solid #334155; background:var(--bg); color:var(--text); }
 .mode-fieldset { border:1px solid #334155; border-radius:10px; padding:8px 12px 4px; margin:12px 0 0; }
 .mode-fieldset legend { font-size:.8rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding:0 4px; }
 .radio-label { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:.9rem; }
