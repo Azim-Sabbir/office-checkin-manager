@@ -1,0 +1,323 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Length 3446 >>
+stream
+0.930 0.960 1.000 rg 0.0 662.0 612.0 130.0 re f
+0.080 0.120 0.180 rg
+BT /F2 28 Tf 54.0 720.0 Td (Office Check-in) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 14 Tf 54.0 690.0 Td (Feature Handoff for Cross-Platform Build) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 11.5 Tf 54.0 627.0 Td (This document summarizes the app features and behavioral requirements for a developer) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 11.5 Tf 54.0 610.0 Td (building a similar app on another platform.) Tj ET
+0.080 0.120 0.180 rg
+BT /F2 15 Tf 54.0 581.0 Td (Feature highlights) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.5 Tf 68.0 556.0 Td (- One-tap Slack sign-in/sign-out with same-thread checkout) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.5 Tf 68.0 537.0 Td (- Smart duplicate-safe daily state machine) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.5 Tf 68.0 518.0 Td (- Worked-time tracking, weekly chart, and summary averages) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.5 Tf 68.0 499.0 Td (- Manual backfill/correction with exact-minute time and optional Slack posting) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.5 Tf 68.0 480.0 Td (- Token-safe phone-side network service) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 453.0 Td (Core purpose) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 429.0 Td (- A watch-first office attendance app that posts Slack sign-in/sign-out messages with) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 414.5 Td (  minimal interaction, tracks worked time, supports manual corrections, and shows) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 400.0 Td (  weekly/monthly work summaries.) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 375.5 Td (Slack check-in / check-out) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 351.5 Td (- Sign in posts a new Slack message to a configured channel.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 333.0 Td (- Sign out replies in the same Slack thread as the morning sign-in using thread_ts.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 314.5 Td (- Sign-in/sign-out message text is configurable.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 296.0 Td (- Optional setting broadcasts sign-out replies to the main channel as well as the) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 281.5 Td (  thread.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 263.0 Td (- Posts as the user via Slack user token, not a bot identity.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 244.5 Td (- Slack token is stored only on the phone/app-side service; the watch never receives) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 230.0 Td (  it.) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 205.5 Td (Smart daily state machine) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 181.5 Td (- Single smart action state: Sign In -> Sign Out -> Signed out.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 163.0 Td (- Prevents orphan sign-out before sign-in.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 144.5 Td (- Prevents duplicate sign-in/sign-out actions for the same day.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 126.0 Td (- Previous-day records automatically reset the app to Sign In.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 107.5 Td (- In-flight locks prevent repeated taps or offline retries from becoming duplicate) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 93.0 Td (  Slack posts.) Tj ET
+0.450 0.480 0.520 rg
+BT /F1 8 Tf 54.0 30.0 Td (Office Check-in Feature Handoff) Tj ET
+0.450 0.480 0.520 rg
+BT /F1 8 Tf 518.0 30.0 Td (Page 1) Tj ET
+endstream
+endobj
+4 0 obj
+<< /Length 3922 >>
+stream
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 738.0 Td (Worked-time display) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 714.0 Td (- After sign-in, shows compact live status such as: In 9:02 - 8h05m.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 695.5 Td (- After sign-out, shows final duration such as: Out 18:15 - 9h13m.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 677.0 Td (- Stores both machine-readable timestamps and user-facing clock strings.) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 652.5 Td (Watch interaction surfaces) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 628.5 Td (- Full app page with circular action button, hold-to-confirm progress ring, and) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 614.0 Td (  haptic buzz.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 595.5 Td (- Secondary/carousel widget with triple-tap confirmation because long-press is) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 581.0 Td (  reserved by the OS.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 562.5 Td (- App widget with dynamic sizing, triple-tap confirmation, status text, ring, and) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 548.0 Td (  action button.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 529.5 Td (- Outer/non-action areas on widgets open the full app without stealing action-button) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 515.0 Td (  taps.) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 490.5 Td (Full app page structure) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 466.5 Td (- Home: main sign-in/sign-out action and current status.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 448.0 Td (- Weekly Chart: fixed weekday slots, week average, baseline, best/low, and daily) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 433.5 Td (  bars.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 415.0 Td (- Summary: Month Total, Week Total, and Daily Avg.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 396.5 Td (- More: Open phone app, Manual entry, Settings, and Info/help.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 378.0 Td (- Supports vertical page scrolling/swiping, page dots, native scrollbar when) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 363.5 Td (  available, and crown/page scroll where available.) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 339.0 Td (Weekly history chart) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 315.0 Td (- Stores recent check-in history, capped around the latest 30 records.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 296.5 Td (- Shows current week and previous stored weeks with compact prev/next controls.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 278.0 Td (- Clamps navigation to current week and oldest stored history.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 259.5 Td (- Shows Loading week... while switching weeks.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 241.0 Td (- Displays Week Avg, Baseline, Best, Low, day labels, daily worked time, and) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 226.5 Td (  under/over-target coloring.) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 202.0 Td (Summary / averages) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 178.0 Td (- Month Total uses the current calendar month, not rolling 30 days.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 159.5 Td (- Week Total uses configured week-start day.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 141.0 Td (- Daily Avg averages completed workdays only and excludes configured weekend days.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 122.5 Td (- Totals use neutral coloring; Daily Avg is red/green against the work target.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 104.0 Td (- Default target: 8h. Default weekend: Fri,Sat. Default week start: Sun.) Tj ET
+0.450 0.480 0.520 rg
+BT /F1 8 Tf 54.0 30.0 Td (Office Check-in Feature Handoff) Tj ET
+0.450 0.480 0.520 rg
+BT /F1 8 Tf 518.0 30.0 Td (Page 2) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Length 3887 >>
+stream
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 738.0 Td (Manual entry / correction) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 714.0 Td (- Manual Entry supports Check in, Check out, and Full workday modes.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 695.5 Td (- Date selection supports today through previous 30 days.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 677.0 Td (- Exact-minute +/- controls allow times like 9:11, not just 5-minute increments.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 658.5 Td (- Check in creates an open manual sign-in and does not force a sign-out.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 640.0 Td (- Check out completes an existing open record and rejects sign-out before sign-in.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 621.5 Td (- Full workday creates/replaces a complete record with sign-in and sign-out times.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 603.0 Td (- Two save choices: Adjust only \(local history only\) or Send Slack \(posts selected) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 588.5 Td (  manual time and saves\).) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 570.0 Td (- Manual Slack text includes the selected time, e.g. Signing in at 9:02AM.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 551.5 Td (- Manual records are saved with source: manual and included in chart/summary) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 537.0 Td (  calculations.) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 512.5 Td (Phone settings panel) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 488.5 Td (- Light/Dark appearance setting for the settings panel.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 470.0 Td (- Slack token field with masking and reveal-to-edit behavior.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 451.5 Td (- Channel ID field.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 433.0 Td (- Custom sign-in and sign-out messages.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 414.5 Td (- Toggle: Also post sign-out to channel.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 396.0 Td (- Work target settings: Base hours, Weekend days, Week starts on.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 377.5 Td (- Reset today check-in for testing without deleting already-posted Slack messages.) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 353.0 Td (Watch settings + info pages) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 329.0 Td (- Watch Settings page shows Slack connection status, channel ID, sign-in message, and) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 314.5 Td (  sign-out message.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 296.0 Td (- Info page explains what the app does, weekly chart behavior, summary calculations,) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 281.5 Td (  settings, and token privacy.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 263.0 Td (- Both pages are optimized for round/square watch safe areas.) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 238.5 Td (Phone/app-side service responsibilities) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 214.5 Td (- Owns Slack token, channel ID, message templates, current daily record, and recent) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 200.0 Td (  history.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 181.5 Td (- Calls Slack chat.postMessage and manages thread_ts.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 163.0 Td (- Derives watch-safe UI state and token-free config/status responses.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 144.5 Td (- Persists history after sign-in, sign-out, and manual edits.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 126.0 Td (- Pushes state updates to the watch when settings change.) Tj ET
+0.450 0.480 0.520 rg
+BT /F1 8 Tf 54.0 30.0 Td (Office Check-in Feature Handoff) Tj ET
+0.450 0.480 0.520 rg
+BT /F1 8 Tf 518.0 30.0 Td (Page 3) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Length 2876 >>
+stream
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 738.0 Td (Offline / error behavior) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 714.0 Td (- Watch requests use explicit timeout so UI does not freeze if phone is unreachable.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 695.5 Td (- Startup GET_STATE retries quickly, then polls more slowly for reconnect recovery.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 677.0 Td (- User-facing messages include Phone unreachable, network error, not configured, sign) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 662.5 Td (  in first, in progress, invalid manual entry, and invalid time range.) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 638.0 Td (Optional separate feature: location-radius automation) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 614.0 Td (- Separate PR/branch adds opt-in office-radius automation config.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 595.5 Td (- Settings include enable/disable, latitude/longitude, radius meters, and optional) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 581.0 Td (  sign-in/sign-out time windows.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 562.5 Td (- Decision logic signs in inside radius after start time and signs out outside radius) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 548.0 Td (  after end time.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 529.5 Td (- Full no-touch background automation should be implemented in a native phone) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 515.0 Td (  companion, especially on iOS via CoreLocation geofencing.) Tj ET
+0.080 0.350 0.750 rg
+BT /F2 15 Tf 54.0 490.5 Td (Implementation notes for another platform) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 466.5 Td (- Keep the wearable as a thin client; put network and secrets in the phone/native) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 452.0 Td (  companion.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 433.5 Td (- Use one daily record: date, threadTs, signedInClock, signedInAtMs, signedOut,) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 419.0 Td (  signedOutClock, signedOutAtMs, source.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 400.5 Td (- Maintain recent history with workedMinutes and complete flag.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 382.0 Td (- Derive chart and summary from history, not from UI state.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 363.5 Td (- Make manual Slack sending an explicit per-entry choice.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 345.0 Td (- Manual local corrections should work even when Slack is not sent.) Tj ET
+0.120 0.140 0.170 rg
+BT /F1 10.2 Tf 68.0 326.5 Td (- Design all network paths to be idempotent and duplicate-safe.) Tj ET
+0.450 0.480 0.520 rg
+BT /F1 8 Tf 54.0 30.0 Td (Office Check-in Feature Handoff) Tj ET
+0.450 0.480 0.520 rg
+BT /F1 8 Tf 518.0 30.0 Td (Page 4) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 3 0 R >>
+endobj
+8 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 4 0 R >>
+endobj
+9 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 5 0 R >>
+endobj
+10 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 6 0 R >>
+endobj
+11 0 obj
+<< /Type /Pages /Kids [7 0 R 8 0 R 9 0 R 10 0 R] /Count 4 >>
+endobj
+12 0 obj
+<< /Type /Catalog /Pages 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000015 00000 n 
+0000000085 00000 n 
+0000000160 00000 n 
+0000003658 00000 n 
+0000007632 00000 n 
+0000011571 00000 n 
+0000014499 00000 n 
+0000014636 00000 n 
+0000014773 00000 n 
+0000014910 00000 n 
+0000015048 00000 n 
+0000015125 00000 n 
+trailer
+<< /Size 13 /Root 12 0 R >>
+startxref
+15176
+%%EOF
