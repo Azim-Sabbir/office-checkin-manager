@@ -36,3 +36,16 @@ export function shiftDate(dateStr: string, deltaDays: number): string {
   const dd = String(shifted.getUTCDate()).padStart(2, "0");
   return `${yy}-${mm}-${dd}`;
 }
+
+// Dhaka local date 'YYYY-MM-DD' + 'HH:MM' -> the UTC instant (UTC+6, no DST).
+export function dhakaToUtc(dateStr: string, hm: string): Date {
+  const [y, mo, d] = dateStr.split("-").map(Number);
+  const [h, mi] = hm.split(":").map(Number);
+  return new Date(Date.UTC(y, mo - 1, d, h, mi) - 6 * 60 * 60 * 1000);
+}
+
+// 'HH:MM' (24h) -> '09:11 am'
+export function formatHM12(hm: string): string {
+  const [h, m] = hm.split(":").map(Number);
+  return formatTime12(h, m);
+}
