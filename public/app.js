@@ -2,7 +2,8 @@ import { presetRange } from "/lib/ranges.js";
 
 const API = "/api";
 const KEY_STORE = "checkin.accessKey";
-let state = { status: "out", open: null, activePreset: "last30" };
+const HOLD_MS = 700;
+let state = { status: "out", open: null, staleOpen: null, testMode: false, activePreset: "last30" };
 
 function accessKey() { return localStorage.getItem(KEY_STORE) || ""; }
 
@@ -24,22 +25,53 @@ function toast(msg) {
 }
 
 let timer = null;
+// Label lives in its own span so the hold-ring overlay isn't clobbered by textContent.
+function setBtnLabel(btn, text) {
+  let label = btn.querySelector(".btn-label");
+  if (!label) {
+    btn.textContent = "";
+    const ring = document.createElement("span");
+    ring.className = "hold-ring";
+    label = document.createElement("span");
+    label.className = "btn-label";
+    btn.append(ring, label);
+  }
+  label.textContent = text;
+}
+
 function renderButton() {
   const btn = document.getElementById("toggle");
   const line = document.getElementById("statusLine");
-  btn.disabled = false;
+  const hint = document.getElementById("holdHint");
+  btn.classList.remove("in", "done", "holding");
+  btn.style.removeProperty("--hold");
+  clearInterval(timer);
+
   if (state.status === "in") {
     btn.classList.add("in");
+    btn.disabled = false;
+    btn.dataset.actionable = "true";
+    hint.classList.remove("hidden");
     const since = new Date(state.open.checkin_at);
     const tick = () => {
       const mins = Math.max(0, Math.round((Date.now() - since.getTime()) / 60000));
-      btn.textContent = `SIGN OUT\n${fmtDur(mins)}`;
+      setBtnLabel(btn, `SIGN OUT\n${fmtDur(mins)}`);
     };
-    tick(); clearInterval(timer); timer = setInterval(tick, 30000);
+    tick(); timer = setInterval(tick, 30000);
     line.textContent = `In since ${state.open.checkin_local}`;
+  } else if (state.status === "done") {
+    btn.classList.add("done");
+    btn.disabled = true;
+    btn.dataset.actionable = "false";
+    hint.classList.add("hidden");
+    setBtnLabel(btn, "Signed out for today ✓");
+    line.textContent = "See you tomorrow";
   } else {
-    btn.classList.remove("in"); btn.textContent = "SIGN IN";
-    clearInterval(timer); line.textContent = "Tap to check in";
+    btn.disabled = false;
+    btn.dataset.actionable = "true";
+    hint.classList.remove("hidden");
+    setBtnLabel(btn, "SIGN IN");
+    line.textContent = "Hold to check in";
   }
 }
 
@@ -48,10 +80,26 @@ function renderHeadline(last30) {
     `Avg ${fmtDur(last30.avgMinutes)} · ${last30.days} days · ${fmtDur(last30.totalMinutes)} total`;
 }
 
+function renderTestBadge() {
+  document.getElementById("testBadge").classList.toggle("hidden", !state.testMode);
+}
+
+function renderStaleBanner() {
+  const banner = document.getElementById("staleBanner");
+  if (state.staleOpen && state.staleOpen.work_date) {
+    document.getElementById("staleText").textContent =
+      `You didn't sign out on ${state.staleOpen.work_date} — you can fix it later.`;
+    banner.classList.remove("hidden");
+  } else {
+    banner.classList.add("hidden");
+  }
+}
+
 async function loadStatus() {
   const data = await (await api("/status")).json();
   state.status = data.status; state.open = data.open;
-  renderButton(); renderHeadline(data.last30);
+  state.staleOpen = data.staleOpen || null; state.testMode = !!data.testMode;
+  renderButton(); renderTestBadge(); renderStaleBanner(); renderHeadline(data.last30);
 }
 
 async function loadHistory() {
@@ -92,6 +140,57 @@ async function toggle() {
   }
 }
 
+// Hold-to-confirm: a quick tap does nothing; only a full ~HOLD_MS press fires toggle().
+function wireHoldGesture() {
+  const btn = document.getElementById("toggle");
+  let raf = null, completeTimer = null, startedAt = 0, fired = false;
+
+  function paint() {
+    const pct = Math.min(100, ((Date.now() - startedAt) / HOLD_MS) * 100);
+    btn.style.setProperty("--hold", pct.toFixed(1));
+    if (pct < 100) raf = requestAnimationFrame(paint);
+  }
+  function cancel() {
+    if (raf) cancelAnimationFrame(raf), (raf = null);
+    if (completeTimer) clearTimeout(completeTimer), (completeTimer = null);
+    btn.classList.remove("holding");
+    btn.style.setProperty("--hold", "0");
+  }
+  function start(e) {
+    if (btn.dataset.actionable !== "true" || btn.disabled) return;
+    e.preventDefault();
+    fired = false;
+    startedAt = Date.now();
+    btn.classList.add("holding");
+    raf = requestAnimationFrame(paint);
+    completeTimer = setTimeout(() => {
+      fired = true;
+      cancel();
+      toggle();
+    }, HOLD_MS);
+  }
+
+  btn.addEventListener("pointerdown", start);
+  btn.addEventListener("pointerup", cancel);
+  btn.addEventListener("pointerleave", cancel);
+  btn.addEventListener("pointercancel", cancel);
+  // Suppress the synthetic click so a release never counts as an action.
+  btn.addEventListener("click", (e) => { e.preventDefault(); e.stopImmediatePropagation(); });
+}
+
+async function resetToday() {
+  if (!confirm("Reset today? This deletes today's check-in rows from the database (no Slack message).")) return;
+  try {
+    const res = await api("/reset-today", { method: "POST" });
+    if (!res.ok) { const e = await res.json().catch(() => ({})); toast(e.detail || e.error || "Reset failed"); return; }
+    const data = await res.json().catch(() => ({}));
+    toast(`Reset today (${data.deleted ?? 0} removed)`);
+    await loadStatus(); await loadHistory();
+  } catch {
+    toast("Reset failed");
+  }
+}
+
 function wireFilters() {
   document.getElementById("filters").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
@@ -110,6 +209,7 @@ async function openSettings() {
       const s = await (await api("/settings")).json();
       document.getElementById("checkinTpl").value = s.checkin_template;
       document.getElementById("checkoutTpl").value = s.checkout_template;
+      document.getElementById("broadcastSignout").checked = s.broadcast_signout === "true";
     } catch {}
   }
   document.getElementById("settingsDialog").showModal();
@@ -117,6 +217,7 @@ async function openSettings() {
 
 function wireSettings() {
   document.getElementById("settingsBtn").addEventListener("click", openSettings);
+  document.getElementById("resetTodayBtn").addEventListener("click", resetToday);
   document.getElementById("settingsForm").addEventListener("submit", async (e) => {
     if (e.submitter && e.submitter.value === "save") {
       localStorage.setItem(KEY_STORE, document.getElementById("passcodeInput").value.trim());
@@ -124,6 +225,7 @@ function wireSettings() {
         await api("/settings", { method: "PUT", body: JSON.stringify({
           checkin_template: document.getElementById("checkinTpl").value,
           checkout_template: document.getElementById("checkoutTpl").value,
+          broadcast_signout: document.getElementById("broadcastSignout").checked ? "true" : "false",
         })});
         toast("Saved");
         await loadStatus(); await loadHistory();
@@ -133,7 +235,10 @@ function wireSettings() {
 }
 
 async function init() {
-  document.getElementById("toggle").addEventListener("click", toggle);
+  wireHoldGesture();
+  document.getElementById("staleDismiss").addEventListener("click", () => {
+    document.getElementById("staleBanner").classList.add("hidden");
+  });
   wireFilters(); wireSettings();
   if (!accessKey()) { openSettings(); return; }
   try { await loadStatus(); await loadHistory(); }

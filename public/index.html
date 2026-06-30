@@ -15,10 +15,18 @@
 </head>
 <body>
   <main id="app">
+    <div id="testBadge" class="test-badge hidden">TEST MODE → test channel</div>
+
     <header><h1>Check-in</h1></header>
 
+    <div id="staleBanner" class="stale-banner hidden">
+      <span id="staleText"></span>
+      <button id="staleDismiss" class="stale-dismiss" aria-label="Dismiss">×</button>
+    </div>
+
     <section class="hero">
-      <button id="toggle" class="big-btn" disabled>…</button>
+      <button id="toggle" class="big-btn" disabled aria-describedby="holdHint">…</button>
+      <p id="holdHint" class="hold-hint hidden">hold to confirm</p>
       <p id="statusLine" class="status-line"></p>
     </section>
 
@@ -51,6 +59,8 @@
         <label>Access passcode<input type="password" id="passcodeInput" autocomplete="off" /></label>
         <label>Check-in wording<input type="text" id="checkinTpl" placeholder="signing in at {time}" /></label>
         <label>Check-out wording<input type="text" id="checkoutTpl" placeholder="signing out at {time}" /></label>
+        <label class="checkbox-label"><input type="checkbox" id="broadcastSignout" /> Also post sign-out to the channel</label>
+        <button type="button" id="resetTodayBtn" class="danger-btn">Reset today</button>
         <menu>
           <button value="cancel">Cancel</button>
           <button id="saveSettings" value="save">Save</button>
