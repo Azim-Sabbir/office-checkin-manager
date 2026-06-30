@@ -1,4 +1,4 @@
-const CACHE = "checkin-v2";
+const CACHE = "checkin-v3";
 const SHELL = ["/", "/index.html", "/styles.css", "/app.js", "/lib/ranges.js", "/manifest.json", "/icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {

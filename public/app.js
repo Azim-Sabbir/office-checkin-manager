@@ -78,7 +78,7 @@ function renderButton() {
     btn.dataset.actionable = "true";
     hint.classList.remove("hidden");
     setBtnLabel(btn, "SIGN IN");
-    line.textContent = "Hold to check in";
+    line.textContent = "Ready to start the day";
   }
 }
 
@@ -132,36 +132,29 @@ function renderChart(week) {
   const body = document.getElementById("weekChartBody");
   const target = state.targetMinutes;
   const maxBar = week.bars.reduce((m, b) => Math.max(m, b.minutes), 0);
-  const scaleMax = Math.max(target, maxBar) || 1;
+  const scaleMax = (Math.max(target, maxBar) || 1) * 1.08; // headroom so bars never hit the top
 
-  const W = 320, H = 160, padBottom = 22, padTop = 8;
-  const plotH = H - padBottom - padTop;
-  const slot = W / 7;
-  const barW = slot * 0.56;
-  const y = (min) => padTop + plotH * (1 - min / scaleMax);
-
-  const bars = week.bars.map((b, i) => {
-    const cx = slot * i + slot / 2;
-    const x = cx - barW / 2;
+  const cols = week.bars.map((b) => {
     let cls;
-    if (b.isWeekend) cls = "bar-weekend";
-    else if (b.minutes <= 0) cls = "bar-empty";
-    else cls = b.minutes >= target ? "bar-good" : "bar-bad";
-    // Workday zero -> faint empty slot (thin placeholder at baseline).
-    const isEmptyWork = !b.isWeekend && b.minutes <= 0;
-    const top = isEmptyWork ? padTop + plotH - 3 : y(b.minutes);
-    const h = Math.max(isEmptyWork ? 3 : 0, padTop + plotH - top);
-    const track = `<rect class="bar-track" x="${x.toFixed(1)}" y="${padTop}" width="${barW.toFixed(1)}" height="${plotH}" rx="3"></rect>`;
-    const rect = `<rect class="${cls}" x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="3"></rect>`;
-    const label = `<text class="day-label" x="${cx.toFixed(1)}" y="${H - 6}">${b.label}</text>`;
-    return track + rect + label;
+    if (b.isWeekend) cls = "weekend";
+    else if (b.minutes <= 0) cls = "empty";
+    else cls = b.minutes >= target ? "good" : "bad";
+    // workday-zero -> faint sliver; otherwise scale to the plot
+    const pct = b.minutes <= 0 ? (b.isWeekend ? 2 : 3) : Math.max(4, Math.round((b.minutes / scaleMax) * 100));
+    return `<div class="chart-col"><div class="chart-bar ${cls}" style="height:${pct}%" title="${b.label} ${fmtDur(b.minutes)}"></div></div>`;
   }).join("");
 
-  const ty = y(target).toFixed(1);
-  const targetLine = `<line class="target-line" x1="0" y1="${ty}" x2="${W}" y2="${ty}"></line>`;
+  const targetPct = Math.min(99, Math.round((target / scaleMax) * 100));
+  const labels = week.bars
+    .map((b) => `<span class="${b.isWeekend ? "is-weekend" : ""}">${b.label}</span>`)
+    .join("");
 
   body.innerHTML =
-    `<svg class="chart-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${bars}${targetLine}</svg>`;
+    `<div class="chart-plot">` +
+      `<div class="chart-target" style="bottom:${targetPct}%"></div>` +
+      cols +
+    `</div>` +
+    `<div class="chart-axis">${labels}</div>`;
 
   document.getElementById("weekStats").textContent =
     `Avg ${fmtDur(week.avg)} · Best ${fmtDur(week.best)} · Low ${fmtDur(week.low)}`;
