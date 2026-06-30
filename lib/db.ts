@@ -7,7 +7,7 @@ export interface Session {
   checkout_at: string | null;
   checkout_local: string | null;
   duration_minutes: number | null;
-  status: "open" | "closed";
+  status: "open" | "closed" | "abandoned";
 }
 
 export async function getOpenSession(db: D1Database): Promise<Session | null> {

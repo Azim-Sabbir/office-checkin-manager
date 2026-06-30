@@ -1,20 +1,26 @@
 import { getOpenSession, closeSession } from "../../lib/db";
 import { postMessage } from "../../lib/slack";
 import { renderTemplate } from "../../lib/templates";
-import { localTime, minutesBetween } from "../../lib/time";
+import { workDate, localTime, minutesBetween } from "../../lib/time";
 import { json } from "../../lib/http";
 import { resolveChannel } from "../../lib/channel";
 import type { Env } from "../../lib/env";
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const db = ctx.env.DB;
-  const open = await getOpenSession(db);
-  if (!open) return json({ error: "not_checked_in" }, 409);
-
   const now = new Date();
+  const today = workDate(now);
+
+  // Only today's open session may be signed out. A stale previous-day open row
+  // is not "in" today, so we treat it as not checked in.
+  const open = await getOpenSession(db);
+  if (!open || open.work_date !== today) return json({ error: "not_checked_in" }, 409);
+
   const template = (await ctx.env.SETTINGS.get("checkout_template")) ?? "signing out at {time}";
   const time = localTime(now);
   const text = renderTemplate(template, { time });
+
+  const broadcastSetting = (await ctx.env.SETTINGS.get("broadcast_signout")) ?? "false";
 
   let channel: string;
   try {
@@ -29,6 +35,7 @@ export const onRequestPost: PagesFunction<Env> = async (ctx) => {
       channel,
       text,
       threadTs: open.slack_ts,
+      replyBroadcast: broadcastSetting === "true",
     });
   } catch (e) {
     return json({ error: "slack_failed", detail: (e as Error).message }, 502);
