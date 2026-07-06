@@ -5,12 +5,19 @@ import { workDate, localTime } from "../../lib/time";
 import { json } from "../../lib/http";
 import { resolveChannel, isTestMode } from "../../lib/channel";
 import { canCheckIn } from "../../lib/state";
+import { syncTodayFromSlack } from "../../lib/slack-sync";
 import type { Env } from "../../lib/env";
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const db = ctx.env.DB;
   const now = new Date();
   const today = workDate(now);
+
+  // A sign-in made directly in Slack must block a double sign-in here, so
+  // import it first. Best-effort: a read failure never blocks the action.
+  try {
+    await syncTodayFromSlack({ db, env: ctx.env, now });
+  } catch {}
 
   const open = await getOpenSession(db);
   const hasClosedToday = await hasClosedSessionOn(db, today);

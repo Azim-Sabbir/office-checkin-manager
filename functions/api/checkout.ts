@@ -4,12 +4,19 @@ import { renderTemplate } from "../../lib/templates";
 import { workDate, localTime, minutesBetween } from "../../lib/time";
 import { json } from "../../lib/http";
 import { resolveChannel } from "../../lib/channel";
+import { syncTodayFromSlack } from "../../lib/slack-sync";
 import type { Env } from "../../lib/env";
 
 export const onRequestPost: PagesFunction<Env> = async (ctx) => {
   const db = ctx.env.DB;
   const now = new Date();
   const today = workDate(now);
+
+  // A sign-out already made directly in Slack closes the session during sync,
+  // so this request 409s instead of posting a duplicate sign-out message.
+  try {
+    await syncTodayFromSlack({ db, env: ctx.env, now });
+  } catch {}
 
   // Only today's open session may be signed out. A stale previous-day open row
   // is not "in" today, so we treat it as not checked in.
