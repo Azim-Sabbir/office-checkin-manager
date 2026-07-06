@@ -359,10 +359,10 @@ function openManual() {
   document.getElementById("manualDialog").showModal();
 }
 
-async function submitManual(sendSlack) {
+async function submitManual() {
   const mode = manualMode();
   const date = document.getElementById("manualDate").value;
-  const body = { mode, date, sendSlack };
+  const body = { mode, date };
   if (mode === "checkin" || mode === "fullday") body.checkinTime = document.getElementById("manualCheckinTime").value;
   if (mode === "checkout" || mode === "fullday") body.checkoutTime = document.getElementById("manualCheckoutTime").value;
   if (!date) { toast("Pick a date within the last 30 days"); return; }
@@ -373,8 +373,7 @@ async function submitManual(sendSlack) {
     const res = await api("/manual", { method: "POST", body: JSON.stringify(body) });
     if (!res.ok) {
       const e = await res.json().catch(() => ({}));
-      const msg = e.error === "slack_failed" ? (e.detail || "Slack post failed") : (MANUAL_ERRORS[e.error] || "Could not save");
-      toast(msg);
+      toast(MANUAL_ERRORS[e.error] || "Could not save");
       return;
     }
     toast("Saved");
@@ -396,8 +395,7 @@ function wireManual() {
     b.addEventListener("click", () => stepTime(document.getElementById(b.dataset.target), Number(b.dataset.step))));
   document.getElementById("manualCancel").addEventListener("click", () =>
     document.getElementById("manualDialog").close());
-  document.getElementById("manualAdjustOnly").addEventListener("click", () => submitManual(false));
-  document.getElementById("manualSendSlack").addEventListener("click", () => submitManual(true));
+  document.getElementById("manualSave").addEventListener("click", () => submitManual());
 }
 
 function wireFilters() {

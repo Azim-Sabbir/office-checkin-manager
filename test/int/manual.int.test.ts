@@ -16,15 +16,6 @@ beforeEach(async () => {
 });
 afterEach(() => fetchMock.assertNoPendingInterceptors());
 
-function slackReply(ts: string, bodyMatch?: (b: string) => boolean) {
-  const intercept: any = { path: "/api/chat.postMessage", method: "POST" };
-  if (bodyMatch) intercept.body = bodyMatch;
-  fetchMock
-    .get("https://slack.com")
-    .intercept(intercept)
-    .reply(200, JSON.stringify({ ok: true, ts }), { headers: { "content-type": "application/json" } });
-}
-
 function post(body: unknown, envOverride: any = env) {
   return onRequestPost({
     request: new Request("https://x/api/manual", { method: "POST", body: JSON.stringify(body) }),
@@ -48,13 +39,12 @@ describe("POST /api/manual", () => {
     expect(open?.id).toBe(body.session.id);
   });
 
-  it("checkin send-to-slack: posts with the chosen time and saves slack_ts", async () => {
-    slackReply("700.1", (b) => new URLSearchParams(b).get("text")?.includes("09:11 am") ?? false);
-
+  it("checkin ignores a sendSlack:true flag — never posts, slack_ts stays empty", async () => {
+    // No interceptor + disableNetConnect: any Slack call would throw. Manual is DB-only.
     const res = await post({ mode: "checkin", date: DATE, checkinTime: "09:11", sendSlack: true });
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
-    expect(body.session.slack_ts).toBe("700.1");
+    expect(body.session.slack_ts).toBe("");
     expect(body.session.source).toBe("manual");
   });
 
@@ -146,12 +136,8 @@ describe("POST /api/manual", () => {
     expect((rows.results?.[0] as any).id).toBe(body.session.id);
   });
 
-  it("fullday send-to-slack: posts sign-in then a sign-out threaded on the first ts", async () => {
-    // First post: sign-in -> ts 800.1
-    slackReply("800.1", (b) => new URLSearchParams(b).get("thread_ts") === null);
-    // Second post: sign-out, threaded on 800.1
-    slackReply("800.2", (b) => new URLSearchParams(b).get("thread_ts") === "800.1");
-
+  it("fullday ignores a sendSlack:true flag — never posts, replaces rows DB-only", async () => {
+    // No interceptor + disableNetConnect: any Slack call would throw. Manual is DB-only.
     const res = await post({
       mode: "fullday",
       date: DATE,
@@ -161,8 +147,9 @@ describe("POST /api/manual", () => {
     });
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
-    expect(body.session.slack_ts).toBe("800.1");
+    expect(body.session.slack_ts).toBe("");
     expect(body.session.status).toBe("closed");
+    expect(body.session.source).toBe("manual");
   });
 
   it("validation passthrough: invalid range on fullday → 400 invalid_range, no row", async () => {
@@ -192,66 +179,26 @@ describe("POST /api/manual", () => {
     expect((await res.json() as any).error).toBe("invalid_date");
   });
 
-  it("Slack failure on a send-to-slack checkin → 502 and no row created", async () => {
-    fetchMock
-      .get("https://slack.com")
-      .intercept({ path: "/api/chat.postMessage", method: "POST" })
-      .reply(200, JSON.stringify({ ok: false, error: "not_in_channel" }), {
-        headers: { "content-type": "application/json" },
-      });
+  it("checkout ignores a sendSlack:true flag — never posts", async () => {
+    await createSession(env.DB, {
+      work_date: DATE,
+      checkin_at: "2026-06-29T03:11:00.000Z", // 09:11 Dhaka
+      checkin_local: "09:11 am",
+      slack_ts: "",
+      source: "manual",
+    });
 
-    const res = await post({ mode: "checkin", date: DATE, checkinTime: "09:11", sendSlack: true });
-    expect(res.status).toBe(502);
-    expect((await res.json() as any).error).toBe("slack_failed");
-
-    expect(await getOpenSessionOn(env.DB, DATE)).toBeNull();
+    // No interceptor + disableNetConnect: any Slack call would throw. Manual is DB-only.
+    const res = await post({ mode: "checkout", date: DATE, checkoutTime: "17:11", sendSlack: true });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.session.status).toBe("closed");
   });
 
-  it("Slack failure on a send-to-slack fullday → 502, existing row preserved, no new row", async () => {
-    // Seed a valid existing closed row for the date (history that must survive a failed post).
-    const seeded = await env.DB.prepare(
-      `INSERT INTO sessions (work_date, checkin_at, checkin_local, slack_ts, checkout_at, checkout_local, duration_minutes, status, source)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'closed', ?) RETURNING *`
-    )
-      .bind(
-        DATE,
-        DATE + "T03:00:00.000Z",
-        "09:00 am",
-        "",
-        DATE + "T11:00:00.000Z",
-        "05:00 pm",
-        480,
-        "auto"
-      )
-      .first<any>();
-
-    // The FIRST (sign-in) post fails: Slack returns ok:false.
-    fetchMock
-      .get("https://slack.com")
-      .intercept({ path: "/api/chat.postMessage", method: "POST" })
-      .reply(200, JSON.stringify({ ok: false, error: "not_in_channel" }), {
-        headers: { "content-type": "application/json" },
-      });
-
-    const res = await post({
-      mode: "fullday",
-      date: DATE,
-      checkinTime: "09:11",
-      checkoutTime: "17:11",
-      sendSlack: true,
-    });
-    expect(res.status).toBe(502);
-    expect((await res.json() as any).error).toBe("slack_failed");
-
-    // (b) The seeded row STILL EXISTS — history was not destroyed.
-    const stillThere = await env.DB.prepare("SELECT * FROM sessions WHERE id=?")
-      .bind(seeded.id)
-      .first();
-    expect(stillThere).not.toBeNull();
-
-    // (c) No new row was inserted for that date beyond the seed.
-    const rows = await env.DB.prepare("SELECT * FROM sessions WHERE work_date=?").bind(DATE).all();
-    expect(rows.results?.length).toBe(1);
-    expect((rows.results?.[0] as any).id).toBe(seeded.id);
+  it("works even when no Slack channel is configured — manual never touches Slack", async () => {
+    const bareEnv = { ...env, TEST_MODE: "false", SLACK_CHANNEL_ID: undefined, SLACK_TEST_CHANNEL_ID: undefined };
+    const res = await post({ mode: "checkin", date: DATE, checkinTime: "09:11" }, bareEnv);
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any).session.slack_ts).toBe("");
   });
 });

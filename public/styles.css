@@ -249,7 +249,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
 dialog button { padding: 10px 16px; border-radius: 12px; border: none; cursor: pointer; font-family: inherit; font-weight: 500; }
 dialog menu button[value="cancel"], #manualCancel { background: var(--line); color: var(--ink); }
 #saveSettings, .primary-btn { background: var(--sage); color: #fbf8f0; font-weight: 600; }
-#manualAdjustOnly { background: var(--paper); border: 1px solid var(--ink); color: var(--ink); }
+.dialog-note { color: var(--ink-soft); font-size: .82rem; margin: 14px 0 0; }
 
 .checkbox-label { display: flex; align-items: center; gap: 8px; }
 .checkbox-label input { width: auto; margin-top: 0; }
