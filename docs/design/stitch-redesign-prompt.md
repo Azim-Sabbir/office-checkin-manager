@@ -19,6 +19,8 @@ feature set.
    at the bottom — everything else stays the same.
 5. Each prompt already ends with an **"also propose improvements"** line so Stitch pitches its
    own UX/visual ideas while keeping every feature.
+6. **Upload the current-UI screenshots** (see below, in `screenshots/`) to Stitch as reference
+   images so it understands the existing layout, states, and content before redesigning.
 
 ---
 
@@ -28,6 +30,24 @@ A personal, single-user PWA where someone taps one big button to **sign in and o
 each day (which posts an attendance message to their team's Slack channel *as themselves*),
 and which doubles as a **calm personal dashboard** of their hours — daily, weekly, monthly —
 against a target. Used quickly, at a glance, each morning and evening on a phone.
+
+---
+
+## Current UI — reference screenshots
+
+The app today (the "Warm Daylight" theme we're moving *away* from). Captured from the live
+frontend so Stitch/the designer can see exactly what exists and what the redesign must cover.
+Files live in [`screenshots/`](screenshots/).
+
+| Screenshot | Shows |
+|---|---|
+| ![Signed out](screenshots/01-dashboard-signed-out.png) <br> `01-dashboard-signed-out.png` | The full dashboard, signed-out: hero **SIGN IN** button, Last 30 days, Month/Week totals, weekly chart with target line, history filters, day list, and the **10-per-page pager**. |
+| ![Signed in](screenshots/02-hero-signed-in.png) <br> `02-hero-signed-in.png` | Signed-in state: hero turns clay, shows **SIGN OUT** + a live elapsed timer, "In since 9:04 am", and today's open row in the list. |
+| ![Done](screenshots/03-hero-done-for-today.png) <br> `03-hero-done-for-today.png` | Done-for-today: muted **Signed out for today ✓**, "See you tomorrow", today's completed session recorded. |
+| ![Banners](screenshots/04-test-mode-and-stale-banner.png) <br> `04-test-mode-and-stale-banner.png` | The **TEST MODE** badge and the dismissible **stale-day** banner ("You didn't sign out on …"). |
+| ![Pagination](screenshots/05-history-pagination.png) <br> `05-history-pagination.png` | History **pagination** — page 2 of the day list with the `‹ Page N of M ›` pager. |
+| ![Settings](screenshots/06-settings-dialog.png) <br> `06-settings-dialog.png` | Settings modal: passcode, wording templates, sign-out broadcast, target hours, weekend days, week start, manual-entry entry point, reset today. |
+| ![Manual entry](screenshots/07-manual-entry-dialog.png) <br> `07-manual-entry-dialog.png` | Manual entry / backfill modal: mode segmented control, date, minute steppers, "never posted to Slack" note. |
 
 ---
 
@@ -101,7 +121,9 @@ SCREEN CONTENT, top to bottom:
    (active), Custom; a summary line "Apr 1 → Apr 30 · 21 days · Avg 8h 06m · Total 170h"; a
    daily-average line colored green/red vs target; then a list of day rows — each row shows the
    date on the left ("Tue, Apr 15"), the times in the middle ("9:04 am → 6:10 pm"), and the
-   duration in bold on the right ("8h 12m"). Manually-edited days show a small ✎ mark.
+   duration in bold on the right ("8h 12m"). Manually-edited days show a small ✎ mark. The list
+   is paginated at 10 days per page, with a small centered "‹ Page 1 of 3 ›" pager beneath it
+   (arrows styled like the week nav; the pager is hidden when a range fits on one page).
 8. A floating circular settings button (gear icon), bottom-right.
 
 Make the signed-in hero the unmistakable centerpiece; keep the dashboard legible in one glance.
@@ -211,6 +233,7 @@ Paste-ready prompts above already cover these — use this to verify Stitch's ou
 - **History filters**: Today / Yesterday / This month / Last 30 days / Custom (date range)
 - **Range summary** + **daily average** (colored vs target)
 - **Day list** rows: date · times · duration · ✎ manual mark
+- **History pagination**: 10 days per page, `‹ Page N of M ›` pager (hidden when it fits on one page)
 - **Settings dialog** (passcode, wording, sign-out broadcast, target hours, weekend days, week
   start, manual-entry entry point, reset today)
 - **Manual entry dialog** (3 modes, date, time steppers, DB-only note)
