@@ -80,7 +80,9 @@ header.app-header { height: auto; min-height: 4rem; padding-top: max(env(safe-ar
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 
 /* ---------- dialogs ---------- */
-dialog {
+/* ID-scoped so it outranks Tailwind preflight's `dialog { padding: 0 }` reset
+   regardless of stylesheet load order (the CDN injects its reset at runtime). */
+#settingsDialog, #manualDialog {
   background: #1b1e2e; color: #e1e4ff; border: 1px solid #2a2e44;
   border-radius: 24px; width: 92%; max-width: 380px; padding: 22px; box-shadow: 0 20px 44px rgba(0,0,0,.5);
 }
