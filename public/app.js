@@ -139,8 +139,9 @@ function renderButton() {
 }
 
 function renderHeadline(last30) {
-  document.getElementById("headlineStats").textContent =
-    `Avg ${fmtDur(last30.avgMinutes)} · ${last30.days} days · ${fmtDur(last30.totalMinutes)} total`;
+  document.getElementById("headlineStats").innerHTML =
+    `Avg <span class="text-clay">${fmtDur(last30.avgMinutes)}</span>` +
+    `<span class="block text-base font-normal text-on-surface-variant mt-1">${last30.days} days</span>`;
 }
 
 // --- Work-schedule settings + chart/summary ---
@@ -172,8 +173,8 @@ async function loadSummaryCards() {
       fetchSessions(mr.from, mr.to),
       fetchSessions(wr.from, wr.to),
     ]);
-    document.getElementById("monthTotal").textContent = fmtDur(totalMinutes(monthSessions));
-    document.getElementById("weekTotal").textContent = fmtDur(totalMinutes(weekSessions));
+    document.getElementById("monthTotal").textContent = fmtDur(dailyAvg(monthSessions, state.weekendDays).avgMinutes);
+    document.getElementById("weekTotal").textContent = fmtDur(dailyAvg(weekSessions, state.weekendDays).avgMinutes);
   } catch {
     /* unauthorized handled by toast */
   }
@@ -291,13 +292,13 @@ async function loadHistory() {
     range = presetRange(state.activePreset, new Date());
   }
   const data = await (await api(`/history?from=${range.from}&to=${range.to}`)).json();
-  document.getElementById("rangeSummary").textContent =
-    `${fmtDate(range.from)} → ${fmtDate(range.to)} · ${data.summary.days} days · Avg ${fmtDur(data.summary.avgMinutes)} · Total ${fmtDur(data.summary.totalMinutes)}`;
-  // Filter-driven Daily Avg: weekend-excluded, colored vs target.
+  document.getElementById("rangeSummary").innerHTML =
+    `<span class="text-on-surface-variant">${fmtDate(range.from)} → ${fmtDate(range.to)} · ${data.summary.days} days</span>` +
+    `<span class="block mt-1 text-on-surface">Avg <span class="text-clay font-semibold">${fmtDur(data.summary.avgMinutes)}</span> · Total <span class="text-clay font-semibold">${fmtDur(data.summary.totalMinutes)}</span></span>`;
+  // Filter-driven Daily Avg (weekend-excluded); duration in clay.
   const avg = dailyAvg(data.sessions, state.weekendDays);
-  const avgEl = document.getElementById("rangeDailyAvg");
-  const cls = avg.avgMinutes >= state.targetMinutes ? "avg-good" : "avg-bad";
-  avgEl.innerHTML = `Daily Avg <span class="${cls}">${fmtDur(avg.avgMinutes)}</span> · ${avg.days} workdays`;
+  document.getElementById("rangeDailyAvg").innerHTML =
+    `Daily Avg <span class="text-clay font-semibold">${fmtDur(avg.avgMinutes)}</span> · ${avg.days} workdays`;
 
   // Cache the full range and show its first page. /history returns newest-first.
   state.daySessions = data.sessions;
