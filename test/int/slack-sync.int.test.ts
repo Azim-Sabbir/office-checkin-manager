@@ -131,6 +131,40 @@ describe("Slack-history sync", () => {
     expect(rows[0].duration_minutes).toBe(510);
   });
 
+  it("closes the app's open session when the hand-typed sign-out is a broadcast reply (thread_broadcast)", async () => {
+    // broadcast_signout on: the sign-out reply is also pushed to the channel,
+    // so Slack tags it subtype:"thread_broadcast" in BOTH history and replies.
+    await createSession(env.DB, {
+      work_date: today,
+      checkin_at: dhakaToUtc(today, "09:00").toISOString(),
+      checkin_local: "09:00 am",
+      slack_ts: TS_IN,
+    });
+    mockSlack("conversations.history", {
+      ok: true,
+      messages: [
+        { type: "message", user: "U_ME", text: "signing out at 05:30 pm", ts: TS_OUT, thread_ts: TS_IN, subtype: "thread_broadcast" },
+        { type: "message", user: "U_ME", text: "signing in at 09:00 am", ts: TS_IN },
+      ],
+    });
+    mockSlack("conversations.replies", {
+      ok: true,
+      messages: [
+        { type: "message", user: "U_ME", text: "signing in at 09:00 am", ts: TS_IN },
+        { type: "message", user: "U_ME", text: "signing out at 05:30 pm", ts: TS_OUT, thread_ts: TS_IN, subtype: "thread_broadcast" },
+      ],
+    });
+
+    const res = await status(prodEnv);
+    const body = (await res.json()) as any;
+    expect(body.status).toBe("done");
+
+    const rows = await getSessionsInRange(env.DB, today, today);
+    expect(rows.length).toBe(1);
+    expect(rows[0].status).toBe("closed");
+    expect(rows[0].duration_minutes).toBe(510);
+  });
+
   it("degrades silently when the token lacks read scope: slackSync=false, DB state still served", async () => {
     mockSlack("conversations.history", { ok: false, error: "missing_scope" });
 

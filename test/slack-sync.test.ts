@@ -49,9 +49,20 @@ describe("ownMatches", () => {
     expect(out.map((m) => m.ts)).toEqual(["300.3"]);
   });
 
-  it("skips messages with a subtype (edits, broadcasts, joins) and without text", () => {
+  it("includes broadcast replies (subtype thread_broadcast) — a genuine user message", () => {
+    // broadcast_signout on tags the sign-out reply thread_broadcast in both
+    // history and replies; it must still count or the session never closes.
     const msgs: SlackMsg[] = [
       { ts: "1.1", user: "U1", text: "signing in at 09:00 am", subtype: "thread_broadcast" },
+      { ts: "3.3", user: "U1", text: "signing in at 09:30 am" },
+    ];
+    const out = ownMatches(msgs, { userId: "U1", knownTs: new Set(), re });
+    expect(out.map((m) => m.ts)).toEqual(["1.1", "3.3"]);
+  });
+
+  it("skips system subtypes (joins, bot posts, tombstones) and messages without text", () => {
+    const msgs: SlackMsg[] = [
+      { ts: "1.1", user: "U1", text: "signing in at 09:00 am", subtype: "channel_join" },
       { ts: "2.2", user: "U1" },
       { ts: "3.3", user: "U1", text: "signing in at 09:30 am" },
     ];

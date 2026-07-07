@@ -33,7 +33,13 @@ export function templateToRegex(template: string): RegExp {
   return new RegExp(`^\\s*${pattern}\\s*$`, "i");
 }
 
-// The user's own plain messages matching `re`, excluding ts values the DB
+// A sign-out reply posted with "Also send to channel" (broadcast_signout on)
+// is a genuine user message, but Slack tags it subtype:"thread_broadcast" in
+// BOTH history and replies. Accept that one subtype; every other subtype
+// (channel_join, bot_message, tombstones, …) is noise we skip.
+const isUserText = (m: SlackMsg) => !m.subtype || m.subtype === "thread_broadcast";
+
+// The user's own real messages matching `re`, excluding ts values the DB
 // already knows (the app's own posts appear in history too), oldest first.
 export function ownMatches(
   messages: SlackMsg[],
@@ -43,7 +49,7 @@ export function ownMatches(
     .filter(
       (m) =>
         m.user === opts.userId &&
-        !m.subtype &&
+        isUserText(m) &&
         !!m.text &&
         !!m.ts &&
         !opts.knownTs.has(m.ts) &&
