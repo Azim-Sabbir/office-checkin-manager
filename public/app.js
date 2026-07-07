@@ -1,5 +1,8 @@
 import { presetRange, dhakaDate, shift } from "/lib/ranges.js";
 import { weekRange, monthRange, parseWeekend, totalMinutes, dailyAvg, weekBars } from "/lib/week.js";
+import { paginate } from "/lib/paginate.js";
+
+const DAY_PAGE_SIZE = 10;
 
 const API = "/api";
 const KEY_STORE = "checkin.accessKey";
@@ -7,6 +10,8 @@ const HOLD_MS = 700;
 const WEEK_OFFSET_MIN = -12;
 let state = {
   status: "out", open: null, staleOpen: null, testMode: false, loading: true, activePreset: "last30",
+  // History list pagination (client-side; sessions cached from /history).
+  daySessions: [], dayPage: 0,
   // Work-schedule settings (loaded from /api/settings).
   targetMinutes: 480, weekendDays: [5, 6], weekStart: 0,
   weekOffset: 0, weekLoading: false,
@@ -258,15 +263,34 @@ async function loadHistory() {
   const avgEl = document.getElementById("rangeDailyAvg");
   const cls = avg.avgMinutes >= state.targetMinutes ? "avg-good" : "avg-bad";
   avgEl.innerHTML = `Daily Avg <span class="${cls}">${fmtDur(avg.avgMinutes)}</span> · ${avg.days} workdays`;
+
+  // Cache the full range and show its first page. /history returns newest-first.
+  state.daySessions = data.sessions;
+  state.dayPage = 0;
+  renderDayList();
+}
+
+function renderDayList() {
+  const { items, page, pageCount, total, hasPrev, hasNext } =
+    paginate(state.daySessions, state.dayPage, DAY_PAGE_SIZE);
+  state.dayPage = page;
+
   const ul = document.getElementById("dayList");
   ul.innerHTML = "";
-  for (const s of data.sessions) {
+  for (const s of items) {
     const li = document.createElement("li");
     const right = s.duration_minutes != null ? fmtDur(s.duration_minutes) : "open";
     const mark = s.source === "manual" ? ` <span class="manual-mark" title="Manual entry">✎</span>` : "";
     li.innerHTML = `<span>${fmtDate(s.work_date)} · ${s.checkin_local}${s.checkout_local ? " → " + s.checkout_local : ""}${mark}</span><span class="dur">${right}</span>`;
     ul.appendChild(li);
   }
+
+  // Pager only appears once there is more than one page.
+  const pager = document.getElementById("dayPager");
+  pager.classList.toggle("hidden", total <= DAY_PAGE_SIZE);
+  document.getElementById("dayPageLabel").textContent = `Page ${page + 1} of ${pageCount}`;
+  document.getElementById("dayPrev").disabled = !hasPrev;
+  document.getElementById("dayNext").disabled = !hasNext;
 }
 
 async function toggle() {
@@ -428,6 +452,16 @@ function wireFilters() {
   document.getElementById("applyCustom").addEventListener("click", loadHistory);
 }
 
+function wireDayPager() {
+  document.getElementById("dayPrev").addEventListener("click", () => {
+    if (state.dayPage <= 0) return;
+    state.dayPage -= 1; renderDayList();
+  });
+  document.getElementById("dayNext").addEventListener("click", () => {
+    state.dayPage += 1; renderDayList(); // renderDayList clamps to the last page
+  });
+}
+
 async function openSettings() {
   document.getElementById("passcodeInput").value = accessKey();
   if (accessKey()) {
@@ -482,7 +516,7 @@ async function init() {
   document.getElementById("staleDismiss").addEventListener("click", () => {
     document.getElementById("staleBanner").classList.add("hidden");
   });
-  wireFilters(); wireSettings(); wireManual(); wireWeekNav();
+  wireFilters(); wireSettings(); wireManual(); wireWeekNav(); wireDayPager();
   if (!accessKey()) { state.loading = false; renderButton(); openSettings(); return; }
   try {
     await loadSchedule();
