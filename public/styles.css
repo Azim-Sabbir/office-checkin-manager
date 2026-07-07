@@ -75,6 +75,12 @@ header.app-header { height: auto; min-height: 4rem; padding-top: max(env(safe-ar
 .nav-tab { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 9999px; color: #a3a9cf; background: transparent; border: 0; cursor: pointer; transition: color .15s, background .15s; }
 .nav-tab.active { background: #19b592; color: #00291f; }
 
+/* ---------- per-row edit/delete actions ---------- */
+.row-action { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; color: #7a819f; background: transparent; border: 0; cursor: pointer; transition: color .15s, background .15s; }
+.row-action:hover { color: #e1e4ff; background: rgba(255,255,255,.06); }
+.row-action:active { background: rgba(255,255,255,.1); }
+.row-action[data-act="delete"]:hover { color: #fa746f; background: rgba(250,116,111,.12); }
+
 /* ---------- scrollbar hide ---------- */
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 .scrollbar-hide::-webkit-scrollbar { display: none; }

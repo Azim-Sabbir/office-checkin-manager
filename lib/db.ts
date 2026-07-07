@@ -110,3 +110,8 @@ export async function deleteSessionsOn(db: D1Database, workDate: string): Promis
   const res = await db.prepare(`DELETE FROM sessions WHERE work_date=?`).bind(workDate).run();
   return res.meta.changes ?? 0;
 }
+
+export async function deleteSessionById(db: D1Database, id: number): Promise<number> {
+  const res = await db.prepare(`DELETE FROM sessions WHERE id=?`).bind(id).run();
+  return res.meta.changes ?? 0;
+}

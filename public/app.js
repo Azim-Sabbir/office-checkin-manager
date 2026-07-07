@@ -43,6 +43,15 @@ function fmtShortDate(dateStr) {
 }
 function dowOf(dateStr) { const [y, m, d] = String(dateStr).split("-").map(Number); return new Date(y, m - 1, d).getDay(); }
 
+// "09:04 am" -> "09:04" (24h, for the manual time <input>).
+function to24(local) {
+  const m = /(\d{1,2}):(\d{2})\s*(am|pm)/i.exec(local || "");
+  if (!m) return "";
+  let h = Number(m[1]) % 12;
+  if (/pm/i.test(m[3])) h += 12;
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
+}
+
 // Consecutive most-recent workdays (weekend-excluded) with a closed session.
 function computeStreak(sessions, weekendDays, todayStr) {
   const closed = new Set(sessions.filter((s) => s.duration_minutes != null).map((s) => s.work_date));
@@ -321,15 +330,20 @@ function renderDayList() {
     const durColor = open ? "#a3a9cf" : under ? "#e08a5b" : "#e1e4ff";
     const durText = open ? "open" : fmtDur(s.duration_minutes);
     const times = `${s.checkin_local}${s.checkout_local ? " → " + s.checkout_local : ""}`;
-    const editIcon = s.source === "manual"
-      ? `<span class="material-symbols-outlined" title="Manual entry" style="font-size:15px;color:#a3a9cf">edit</span>` : "";
+    // Edit only for completed rows (reuses the manual/backfill flow, which
+    // replaces the day); delete works on any row.
+    const editBtn = s.checkout_local
+      ? `<button class="row-action" data-act="edit" data-id="${s.id}" aria-label="Edit entry"><span class="material-symbols-outlined" style="font-size:19px">edit</span></button>`
+      : "";
     li.innerHTML =
-      `<div class="flex flex-col gap-0.5">` +
+      `<div class="flex flex-col gap-0.5 min-w-0">` +
         `<span class="text-on-surface font-medium">${fmtShortDate(s.work_date)}</span>` +
         `<span class="text-xs text-on-surface-variant tabular-nums">${times}</span>` +
       `</div>` +
-      `<div class="flex items-center gap-2">${editIcon}` +
-        `<span class="font-headline-md tabular-nums" style="font-size:18px;color:${durColor}">${durText}</span>` +
+      `<div class="flex items-center gap-2 shrink-0">` +
+        `<span class="font-headline-md tabular-nums mr-1" style="font-size:18px;color:${durColor}">${durText}</span>` +
+        editBtn +
+        `<button class="row-action" data-act="delete" data-id="${s.id}" aria-label="Delete entry"><span class="material-symbols-outlined" style="font-size:19px">delete</span></button>` +
       `</div>`;
     ul.appendChild(li);
   }
@@ -447,8 +461,52 @@ function openManual() {
   document.getElementById("manualCheckinTime").value = "09:00";
   document.getElementById("manualCheckoutTime").value = "18:00";
   document.querySelector('input[name="manualMode"][value="fullday"]').checked = true;
+  document.querySelector("#manualDialog h2").textContent = "Manual entry";
   syncManualFields();
   document.getElementById("manualDialog").showModal();
+}
+
+// Edit a history row by reusing the manual/backfill dialog, pre-filled from the
+// session. Saving replaces that day's record (source becomes 'manual').
+function openEditManual(s) {
+  const today = dhakaDate(new Date());
+  const dateInput = document.getElementById("manualDate");
+  dateInput.min = shift(today, -30);
+  dateInput.max = today;
+  dateInput.value = s.work_date;
+  const mode = s.checkout_local ? "fullday" : "checkin";
+  document.querySelector(`input[name="manualMode"][value="${mode}"]`).checked = true;
+  document.getElementById("manualCheckinTime").value = to24(s.checkin_local) || "09:00";
+  document.getElementById("manualCheckoutTime").value = to24(s.checkout_local) || "18:00";
+  document.querySelector("#manualDialog h2").textContent = "Edit entry";
+  syncManualFields();
+  document.getElementById("manualDialog").showModal();
+}
+
+async function deleteRow(s) {
+  const when = `${fmtShortDate(s.work_date)} · ${s.checkin_local}${s.checkout_local ? " → " + s.checkout_local : ""}`;
+  if (!confirm(`Delete this entry?\n\n${when}\n\nRemoves it from this app only (no Slack message).`)) return;
+  try {
+    const res = await api("/delete", { method: "POST", body: JSON.stringify({ id: s.id }) });
+    if (!res.ok) { const e = await res.json().catch(() => ({})); toast(e.error || "Delete failed"); return; }
+    toast("Deleted");
+    await loadStatus(); await loadHistory();
+    await loadSummaryCards(); await loadChart();
+  } catch {
+    toast("Delete failed");
+  }
+}
+
+// Edit/Delete buttons on each history row (event-delegated).
+function wireDayActions() {
+  document.getElementById("dayList").addEventListener("click", (e) => {
+    const btn = e.target.closest(".row-action");
+    if (!btn) return;
+    const s = state.daySessions.find((x) => x.id === Number(btn.dataset.id));
+    if (!s) return;
+    if (btn.dataset.act === "edit") openEditManual(s);
+    else if (btn.dataset.act === "delete") deleteRow(s);
+  });
 }
 
 async function submitManual() {
@@ -470,6 +528,7 @@ async function submitManual() {
     }
     toast("Saved");
     await loadStatus(); await loadHistory();
+    await loadSummaryCards(); await loadChart();
     document.getElementById("manualDialog").close();
   } catch {
     toast("Could not save");
@@ -578,7 +637,7 @@ async function init() {
   document.getElementById("staleDismiss").addEventListener("click", () => {
     document.getElementById("staleBanner").classList.add("hidden");
   });
-  wireFilters(); wireSettings(); wireManual(); wireWeekNav(); wireDayPager(); wireNav();
+  wireFilters(); wireSettings(); wireManual(); wireWeekNav(); wireDayPager(); wireNav(); wireDayActions();
   if (!accessKey()) { state.loading = false; renderButton(); openSettings(); return; }
   try {
     await loadSchedule();
