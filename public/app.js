@@ -34,6 +34,38 @@ const MONTHS = ["January","February","March","April","May","June","July","August
 // "2026-04-15" -> "April 15, 2026"
 function fmtDate(dateStr) { const [y, m, d] = String(dateStr).split("-").map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; }
 
+const WDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MON_ABBR = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+// "2026-04-15" -> "Tue, Apr 15"
+function fmtShortDate(dateStr) {
+  const [y, m, d] = String(dateStr).split("-").map(Number);
+  return `${WDAYS[new Date(y, m - 1, d).getDay()]}, ${MON_ABBR[m - 1]} ${d}`;
+}
+function dowOf(dateStr) { const [y, m, d] = String(dateStr).split("-").map(Number); return new Date(y, m - 1, d).getDay(); }
+
+// Consecutive most-recent workdays (weekend-excluded) with a closed session.
+function computeStreak(sessions, weekendDays, todayStr) {
+  const closed = new Set(sessions.filter((s) => s.duration_minutes != null).map((s) => s.work_date));
+  const isWknd = (d) => weekendDays.includes(dowOf(d));
+  let cur = todayStr, count = 0;
+  if (!isWknd(cur) && !closed.has(cur)) cur = shift(cur, -1); // today not logged yet — count up to yesterday
+  for (let i = 0; i < 60; i++) {
+    if (isWknd(cur)) { cur = shift(cur, -1); continue; }
+    if (closed.has(cur)) { count++; cur = shift(cur, -1); } else break;
+  }
+  return count;
+}
+async function loadStreak() {
+  try {
+    const today = dhakaDate(new Date());
+    const sessions = await fetchSessions(shift(today, -45), today);
+    const n = computeStreak(sessions, state.weekendDays, today);
+    const badge = document.getElementById("streakBadge");
+    if (n >= 1) { document.getElementById("streakCount").textContent = String(n); badge.classList.remove("hidden"); }
+    else badge.classList.add("hidden");
+  } catch { /* ignore */ }
+}
+
 function toast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg; t.classList.remove("hidden");
@@ -41,34 +73,32 @@ function toast(msg) {
 }
 
 let timer = null;
-// Label lives in its own span so the hold-ring overlay isn't clobbered by textContent.
-function setBtnLabel(btn, text) {
-  let label = btn.querySelector(".btn-label");
-  if (!label) {
-    btn.textContent = "";
-    const ring = document.createElement("span");
-    ring.className = "hold-ring";
-    label = document.createElement("span");
-    label.className = "btn-label";
-    btn.append(ring, label);
-  }
-  label.textContent = text;
+// Inner button content lives in its own span so the hold-ring overlay isn't clobbered.
+function setBtnContent(html) {
+  const content = document.querySelector("#toggle .btn-content");
+  if (content) content.innerHTML = html;
+}
+// Drive the day-arc progress ring (0–100% of the daily target).
+function setArc(pct) {
+  document.getElementById("dayArc").style.setProperty("--arc", Math.max(0, Math.min(100, pct)));
 }
 
 function renderButton() {
   const btn = document.getElementById("toggle");
   const line = document.getElementById("statusLine");
   const hint = document.getElementById("holdHint");
+  const toTarget = document.getElementById("toTarget");
   btn.classList.remove("in", "done", "holding", "loading");
   btn.style.removeProperty("--hold");
   clearInterval(timer);
+  toTarget.classList.add("hidden");
 
   if (state.loading) {
     btn.classList.add("loading");
     btn.disabled = true;
     btn.dataset.actionable = "false";
     hint.classList.add("hidden");
-    setBtnLabel(btn, "");
+    setBtnContent(""); setArc(0);
     line.textContent = "Checking today…";
     return;
   }
@@ -79,9 +109,14 @@ function renderButton() {
     btn.dataset.actionable = "true";
     hint.classList.remove("hidden");
     const since = new Date(state.open.checkin_at);
+    const target = state.targetMinutes || 480;
     const tick = () => {
       const mins = Math.max(0, Math.round((Date.now() - since.getTime()) / 60000));
-      setBtnLabel(btn, `SIGN OUT\n${fmtDur(mins)}`);
+      setBtnContent(`<span class="btn-label" style="color:#fa746f">Sign Out</span><span class="btn-value">${fmtDur(mins)}</span>`);
+      setArc((mins / target) * 100);
+      const rem = target - mins;
+      toTarget.textContent = rem > 0 ? `${fmtDur(rem)} to target` : "Target reached ✓";
+      toTarget.classList.remove("hidden");
     };
     tick(); timer = setInterval(tick, 30000);
     line.textContent = `In since ${state.open.checkin_local}`;
@@ -90,13 +125,15 @@ function renderButton() {
     btn.disabled = true;
     btn.dataset.actionable = "false";
     hint.classList.add("hidden");
-    setBtnLabel(btn, "Signed out for today ✓");
+    setBtnContent(`<span class="material-symbols-outlined" style="font-size:44px;color:#54dcb7">task_alt</span><span class="btn-label" style="font-size:14px;color:#a3a9cf;margin-top:6px">Signed out</span>`);
+    setArc(100);
     line.textContent = "See you tomorrow";
   } else {
     btn.disabled = false;
     btn.dataset.actionable = "true";
     hint.classList.remove("hidden");
-    setBtnLabel(btn, "SIGN IN");
+    setBtnContent(`<span class="btn-label" style="font-size:26px;color:#54dcb7">Sign In</span>`);
+    setArc(0);
     line.textContent = "Ready to start the day";
   }
 }
@@ -153,27 +190,24 @@ function renderChart(week) {
   const maxBar = week.bars.reduce((m, b) => Math.max(m, b.minutes), 0);
   const scaleMax = (Math.max(target, maxBar) || 1) * 1.08; // headroom so bars never hit the top
 
-  const cols = week.bars.map((b) => {
-    let cls;
-    if (b.isWeekend) cls = "weekend";
-    else if (b.minutes <= 0) cls = "empty";
-    else cls = b.minutes >= target ? "good" : "bad";
-    // workday-zero -> faint sliver; otherwise scale to the plot
-    const pct = b.minutes <= 0 ? (b.isWeekend ? 2 : 3) : Math.max(4, Math.round((b.minutes / scaleMax) * 100));
-    return `<div class="chart-col"><div class="chart-bar ${cls}" style="height:${pct}%" title="${b.label} ${fmtDur(b.minutes)}"></div></div>`;
+  const barColor = (b) => b.isWeekend ? "#1d2442" : (b.minutes <= 0 ? "#242840" : (b.minutes >= target ? "#54dcb7" : "#e08a5b"));
+  const bars = week.bars.map((b) => {
+    const pct = b.minutes <= 0 ? 2 : Math.max(4, Math.round((b.minutes / scaleMax) * 100));
+    return `<div class="rounded-t-sm" style="width:24px;height:${pct}%;background:${barColor(b)}" title="${b.label} ${fmtDur(b.minutes)}"></div>`;
   }).join("");
-
-  const targetPct = Math.min(99, Math.round((target / scaleMax) * 100));
-  const labels = week.bars
-    .map((b) => `<span class="${b.isWeekend ? "is-weekend" : ""}">${b.label}</span>`)
-    .join("");
+  const labels = week.bars.map((b) =>
+    `<span style="width:24px;text-align:center;font-size:10px;color:${b.isWeekend ? "#5a5f78" : "#a3a9cf"}">${b.label}</span>`
+  ).join("");
+  const targetPct = Math.min(96, Math.round((target / scaleMax) * 100));
 
   body.innerHTML =
-    `<div class="chart-plot">` +
-      `<div class="chart-target" style="bottom:${targetPct}%"></div>` +
-      cols +
+    `<div class="relative" style="height:128px">` +
+      `<div class="absolute left-0 right-0 border-t border-dashed" style="bottom:${targetPct}%;border-color:#404667">` +
+        `<span style="position:absolute;right:0;top:-15px;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:#404667">target</span>` +
+      `</div>` +
+      `<div class="absolute inset-0 flex items-end justify-between">${bars}</div>` +
     `</div>` +
-    `<div class="chart-axis">${labels}</div>`;
+    `<div class="flex justify-between mt-2">${labels}</div>`;
 
   document.getElementById("weekStats").textContent =
     `Avg ${fmtDur(week.avg)} · Best ${fmtDur(week.best)} · Low ${fmtDur(week.low)}`;
@@ -243,6 +277,7 @@ async function loadStatus() {
   state.status = data.status; state.open = data.open;
   state.staleOpen = data.staleOpen || null; state.testMode = !!data.testMode;
   renderButton(); renderTestBadge(); renderStaleBanner(); renderHeadline(data.last30);
+  loadStreak();
 }
 
 async function loadHistory() {
@@ -279,9 +314,22 @@ function renderDayList() {
   ul.innerHTML = "";
   for (const s of items) {
     const li = document.createElement("li");
-    const right = s.duration_minutes != null ? fmtDur(s.duration_minutes) : "open";
-    const mark = s.source === "manual" ? ` <span class="manual-mark" title="Manual entry">✎</span>` : "";
-    li.innerHTML = `<span>${fmtDate(s.work_date)} · ${s.checkin_local}${s.checkout_local ? " → " + s.checkout_local : ""}${mark}</span><span class="dur">${right}</span>`;
+    li.className = "flex items-center justify-between py-4 border-b border-outline/40 last:border-0";
+    const open = s.duration_minutes == null;
+    const under = !open && s.duration_minutes < state.targetMinutes;
+    const durColor = open ? "#a3a9cf" : under ? "#e08a5b" : "#e1e4ff";
+    const durText = open ? "open" : fmtDur(s.duration_minutes);
+    const times = `${s.checkin_local}${s.checkout_local ? " → " + s.checkout_local : ""}`;
+    const editIcon = s.source === "manual"
+      ? `<span class="material-symbols-outlined" title="Manual entry" style="font-size:15px;color:#a3a9cf">edit</span>` : "";
+    li.innerHTML =
+      `<div class="flex flex-col gap-0.5">` +
+        `<span class="text-on-surface font-medium">${fmtShortDate(s.work_date)}</span>` +
+        `<span class="text-xs text-on-surface-variant tabular-nums">${times}</span>` +
+      `</div>` +
+      `<div class="flex items-center gap-2">${editIcon}` +
+        `<span class="font-headline-md tabular-nums" style="font-size:18px;color:${durColor}">${durText}</span>` +
+      `</div>`;
     ul.appendChild(li);
   }
 
@@ -462,6 +510,19 @@ function wireDayPager() {
   });
 }
 
+// Bottom nav: scroll shortcuts + open settings.
+function wireNav() {
+  const tabs = document.querySelectorAll(".nav-tab");
+  tabs.forEach((tab) => tab.addEventListener("click", () => {
+    const nav = tab.dataset.nav;
+    if (nav === "settings") { openSettings(); return; }
+    tabs.forEach((t) => t.classList.toggle("active", t === tab));
+    if (nav === "top") { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const el = document.getElementById(nav === "historyTop" ? "filters" : nav);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+}
+
 async function openSettings() {
   document.getElementById("passcodeInput").value = accessKey();
   if (accessKey()) {
@@ -516,7 +577,7 @@ async function init() {
   document.getElementById("staleDismiss").addEventListener("click", () => {
     document.getElementById("staleBanner").classList.add("hidden");
   });
-  wireFilters(); wireSettings(); wireManual(); wireWeekNav(); wireDayPager();
+  wireFilters(); wireSettings(); wireManual(); wireWeekNav(); wireDayPager(); wireNav();
   if (!accessKey()) { state.loading = false; renderButton(); openSettings(); return; }
   try {
     await loadSchedule();
