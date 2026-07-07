@@ -3,11 +3,12 @@ pages_build_output_dir = "public"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Test mode is ON (reverted 2026-07-06 pending safety checks). While on, posts
-# ALWAYS go to the test channel (SLACK_TEST_CHANNEL_ID), never the real one.
-# Do not set this to "false" without explicit confirmation from the user.
+# LIVE (test mode OFF) — went live 2026-07-07 with explicit user confirmation.
+# Posts now go to the REAL channel (SLACK_CHANNEL_ID = #wpdev-checkin). The
+# fail-safe treats anything other than exactly "false" as test mode, so to go
+# back to test mode set TEST_MODE = "true".
 [vars]
-TEST_MODE = "true"
+TEST_MODE = "false"
 
 [[d1_databases]]
 binding = "DB"
