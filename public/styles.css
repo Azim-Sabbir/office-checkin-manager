@@ -199,6 +199,8 @@ header h1 {
 }
 .week-nav:active:not(:disabled) { background: var(--line); }
 .week-nav:disabled { opacity: .3; cursor: default; }
+.day-pager { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 14px 0 2px; }
+.page-label { font-size: .82rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; min-width: 6.5em; text-align: center; }
 .chart-loading { text-align: center; color: var(--ink-soft); font-size: .82rem; margin: 10px 0 0; }
 
 .chart-plot {
