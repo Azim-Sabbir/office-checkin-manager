@@ -88,9 +88,10 @@ export async function syncTodayFromSlack(opts: {
     await closeIfSignedOutInSlack({ db, open, token, channel, userId, knownTs, checkoutRe, history, fetchImpl });
     return;
   }
-  if (rows.length > 0) return; // day already recorded as closed — nothing to import
 
-  // No record today: import an external sign-in (and its sign-out) if present.
+  // No open session: import an external sign-in (and its sign-out) if one
+  // exists. Closed sessions earlier the same day don't matter — dedup by
+  // knownTs already keeps their messages from being re-imported.
   const cin = ownMatches(history, { userId, knownTs, re: checkinRe })[0];
   if (!cin) return;
 

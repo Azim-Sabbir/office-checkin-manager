@@ -167,6 +167,42 @@ describe("Slack-history sync", () => {
     expect(((await res.json()) as any).error).toBe("already_checked_in");
   });
 
+  it("imports a NEW external sign-in even when the day already has closed sessions", async () => {
+    // A finished app session earlier today — its message ts is known to the DB.
+    await env.DB.prepare(
+      `INSERT INTO sessions (work_date, checkin_at, checkin_local, slack_ts, checkout_at, checkout_local, duration_minutes, status, source)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'closed', 'auto')`
+    )
+      .bind(
+        today,
+        dhakaToUtc(today, "09:00").toISOString(),
+        "09:00 am",
+        TS_IN,
+        dhakaToUtc(today, "09:30").toISOString(),
+        "09:30 am",
+        30
+      )
+      .run();
+
+    // Later, a hand-typed sign-in appears in the channel (unknown ts).
+    const TS_IN2 = tsAt("11:31");
+    mockSlack("conversations.history", {
+      ok: true,
+      messages: [
+        { type: "message", user: "U_ME", text: "signing in at 11:31 am", ts: TS_IN2 },
+        { type: "message", user: "U_ME", text: "signing in at 09:00 am", ts: TS_IN },
+      ],
+    });
+    mockSlack("conversations.replies", { ok: true, messages: [] });
+
+    const res = await status();
+    const body = (await res.json()) as any;
+    expect(body.status).toBe("in");
+    expect(body.open.slack_ts).toBe(TS_IN2);
+    expect(body.open.source).toBe("slack");
+    expect((await getSessionsInRange(env.DB, today, today)).length).toBe(2);
+  });
+
   it("matches custom wording templates from settings, not just the defaults", async () => {
     await env.SETTINGS.put("checkin_template", "good morning, in at {time}");
     mockSlack("conversations.history", {
