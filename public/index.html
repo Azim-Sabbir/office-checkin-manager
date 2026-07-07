@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html class="dark" lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -13,162 +13,239 @@
   <link rel="apple-touch-icon" href="/icons/icon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            background: "#141726", surface: "#1E2133", "surface-variant": "#1d2442",
+            "surface-bright": "#242a49", "surface-container": "#1E2133",
+            outline: "#2A2E44", "outline-variant": "#404667",
+            "on-surface": "#e1e4ff", "on-surface-variant": "#a3a9cf", "on-background": "#e1e4ff",
+            primary: "#54dcb7", "primary-container": "#19b592", "on-primary-container": "#00291f",
+            secondary: "#ffb951", clay: "#e08a5b",
+            error: "#fa746f", "error-dim": "#c54d4a",
+          },
+          borderRadius: { xl: "18px" },
+          spacing: { margin: "24px" },
+          fontFamily: {
+            "headline-lg": ["Space Grotesk", "sans-serif"], "headline-md": ["Space Grotesk", "sans-serif"],
+            "stat-display": ["Space Grotesk", "sans-serif"], "body-md": ["Inter", "sans-serif"],
+            "label-sm": ["Inter", "sans-serif"],
+          },
+          fontSize: {
+            "label-sm": ["11px", { lineHeight: "16px", letterSpacing: "0.08em", fontWeight: "600" }],
+            "headline-md": ["24px", { lineHeight: "32px", fontWeight: "600" }],
+            "headline-lg": ["32px", { lineHeight: "40px", letterSpacing: "-0.02em", fontWeight: "700" }],
+            "stat-display": ["48px", { lineHeight: "48px", letterSpacing: "-0.01em", fontWeight: "700" }],
+          },
+        },
+      },
+    };
+  </script>
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
-  <main id="app">
-    <header>
-      <h1>Check-in</h1>
-      <div id="testBadge" class="test-badge hidden">TEST MODE → test channel</div>
-    </header>
+<body class="bg-background text-on-background font-body-md antialiased min-h-screen pb-[104px] md:max-w-md md:mx-auto md:border-x md:border-outline">
 
-    <div id="staleBanner" class="stale-banner hidden">
-      <span id="staleText"></span>
-      <button id="staleDismiss" class="stale-dismiss" aria-label="Dismiss">×</button>
+  <!-- Top app bar -->
+  <header class="app-header flex items-center justify-center gap-3 px-margin h-16 border-b border-outline bg-background/85 backdrop-blur sticky top-0 z-40">
+    <h1 class="font-headline-md text-headline-md font-bold text-on-surface">Check-in</h1>
+    <div id="streakBadge" class="hidden items-center gap-1 bg-surface-variant px-2 py-1 rounded-full border border-outline">
+      <span class="material-symbols-outlined text-secondary" style="font-size:16px">local_fire_department</span>
+      <span id="streakCount" class="font-label-sm text-label-sm text-secondary tabular-nums">0</span>
     </div>
+    <span id="testBadge" class="test-badge hidden items-center gap-1 bg-secondary/15 text-secondary border border-secondary/30 px-2.5 py-1 rounded-full font-label-sm text-label-sm uppercase">TEST MODE → test channel</span>
+  </header>
 
-    <section class="hero">
-      <button id="toggle" class="big-btn loading" disabled aria-describedby="holdHint"><span class="hold-ring"></span><span class="btn-label"></span></button>
-      <p id="holdHint" class="hold-hint hidden">hold to confirm</p>
-      <p id="statusLine" class="status-line"></p>
-    </section>
+  <!-- Stale-day banner -->
+  <div id="staleBanner" class="stale-banner hidden mx-margin mt-4 flex items-center gap-2 bg-secondary/10 border border-secondary/25 text-secondary rounded-xl px-4 py-3 text-sm">
+    <span id="staleText" class="flex-1"></span>
+    <button id="staleDismiss" class="text-secondary text-xl leading-none px-1" aria-label="Dismiss">×</button>
+  </div>
 
-    <section id="headline" class="card">
-      <h2>Last 30 days</h2>
-      <p id="headlineStats" class="big-stats">—</p>
-    </section>
+  <main class="px-margin pt-6 flex flex-col gap-6">
 
-    <section class="summary-cards">
-      <div class="card mini-card">
-        <h2>Month Total</h2>
-        <p id="monthTotal" class="big-stats">—</p>
+    <!-- Hero: day-arc ring -->
+    <section class="flex flex-col items-center">
+      <div class="relative w-64 h-64 mb-4 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full border-[12px] border-surface-variant"></div>
+        <div id="dayArc" class="day-arc absolute inset-0 rounded-full"></div>
+        <button id="toggle" class="big-btn loading absolute inset-[14px] rounded-full overflow-hidden flex flex-col items-center justify-center transition-all duration-300 active:scale-95" disabled aria-describedby="holdHint">
+          <span class="hold-ring"></span>
+          <span class="btn-content relative z-10 flex flex-col items-center justify-center gap-1 px-4 text-center"></span>
+        </button>
       </div>
-      <div class="card mini-card">
-        <h2>Week Total</h2>
-        <p id="weekTotal" class="big-stats">—</p>
+      <div class="text-center flex flex-col gap-1">
+        <p id="holdHint" class="hold-hint hidden font-label-sm text-label-sm text-on-surface-variant uppercase tracking-widest">Hold to confirm</p>
+        <p id="statusLine" class="status-line text-on-surface-variant text-sm"></p>
+        <p id="toTarget" class="hidden text-primary text-sm font-medium mt-1"></p>
       </div>
     </section>
 
-    <section id="weekChart" class="card">
-      <div class="chart-head">
-        <button id="weekPrev" class="week-nav" aria-label="Previous week">‹</button>
-        <div class="chart-stats">
-          <h2>This week</h2>
-          <p id="weekStats" class="chart-stats-line">—</p>
+    <!-- Stats -->
+    <section class="flex flex-col gap-4">
+      <div id="headline" class="bg-surface border border-outline rounded-xl p-5 flex flex-col gap-1">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Last 30 days</span>
+        <p id="headlineStats" class="font-headline-lg text-headline-lg text-on-surface tabular-nums">—</p>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="bg-surface border border-outline rounded-xl p-5 flex flex-col gap-1">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Month Total</span>
+          <p id="monthTotal" class="font-headline-md text-headline-md text-on-surface tabular-nums">—</p>
         </div>
-        <button id="weekNext" class="week-nav" aria-label="Next week">›</button>
+        <div class="bg-surface border border-outline rounded-xl p-5 flex flex-col gap-1">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Week Total</span>
+          <p id="weekTotal" class="font-headline-md text-headline-md text-on-surface tabular-nums">—</p>
+        </div>
       </div>
-      <div id="weekChartBody" class="chart-body" role="img" aria-label="Weekly hours chart"></div>
-      <p id="weekLoading" class="chart-loading hidden">Loading week…</p>
-    </section>
 
-    <section class="history">
-      <div class="filters" id="filters">
-        <button data-preset="today">Today</button>
-        <button data-preset="yesterday">Yesterday</button>
-        <button data-preset="month">This month</button>
-        <button data-preset="last30" class="active">Last 30 days</button>
-        <button data-preset="custom">Custom</button>
-      </div>
-      <div id="customRange" class="custom-range hidden">
-        <input type="date" id="fromDate" /> → <input type="date" id="toDate" />
-        <button id="applyCustom">Apply</button>
-      </div>
-      <p id="rangeSummary" class="range-summary"></p>
-      <p id="rangeDailyAvg" class="range-summary daily-avg"></p>
-      <ul id="dayList" class="day-list"></ul>
-      <div id="dayPager" class="day-pager hidden">
-        <button id="dayPrev" class="week-nav" aria-label="Previous page">‹</button>
-        <span id="dayPageLabel" class="page-label" aria-live="polite">Page 1 of 1</span>
-        <button id="dayNext" class="week-nav" aria-label="Next page">›</button>
-      </div>
-    </section>
-
-    <button id="settingsBtn" class="settings-btn" aria-label="Settings">⚙</button>
-
-    <dialog id="settingsDialog">
-      <form method="dialog" id="settingsForm">
-        <h2>Settings</h2>
-        <label>Access passcode<input type="password" id="passcodeInput" autocomplete="off" /></label>
-        <label>Check-in wording<input type="text" id="checkinTpl" placeholder="signing in at {time}" /></label>
-        <label>Check-out wording<input type="text" id="checkoutTpl" placeholder="signing out at {time}" /></label>
-        <label class="checkbox-label"><input type="checkbox" id="broadcastSignout" /> Also post sign-out to the channel</label>
-
-        <label>Target hours per day<input type="number" id="targetHours" min="0.5" max="24" step="0.5" /></label>
-
-        <fieldset class="mode-fieldset weekend-fieldset">
-          <legend>Weekend days</legend>
-          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="0" /> Sun</label>
-          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="1" /> Mon</label>
-          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="2" /> Tue</label>
-          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="3" /> Wed</label>
-          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="4" /> Thu</label>
-          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="5" /> Fri</label>
-          <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="6" /> Sat</label>
-        </fieldset>
-
-        <label>Week starts on<select id="weekStart">
-          <option value="0">Sunday</option>
-          <option value="1">Monday</option>
-          <option value="2">Tuesday</option>
-          <option value="3">Wednesday</option>
-          <option value="4">Thursday</option>
-          <option value="5">Friday</option>
-          <option value="6">Saturday</option>
-        </select></label>
-
-        <button type="button" id="manualEntryBtn" class="more-btn">Manual entry / backfill…</button>
-        <button type="button" id="resetTodayBtn" class="danger-btn">Reset today</button>
-        <menu>
-          <button value="cancel">Cancel</button>
-          <button id="saveSettings" value="save">Save</button>
-        </menu>
-      </form>
-    </dialog>
-
-    <dialog id="manualDialog">
-      <form method="dialog" id="manualForm">
-        <h2>Manual entry</h2>
-
-        <fieldset class="mode-fieldset">
-          <legend>What to record</legend>
-          <label class="radio-label"><input type="radio" name="manualMode" value="checkin" /> Check in</label>
-          <label class="radio-label"><input type="radio" name="manualMode" value="checkout" /> Check out</label>
-          <label class="radio-label"><input type="radio" name="manualMode" value="fullday" checked /> Full workday</label>
-        </fieldset>
-
-        <label>Date<input type="date" id="manualDate" required /></label>
-
-        <div class="time-row" id="manualCheckinRow">
-          <label for="manualCheckinTime">Check-in time</label>
-          <div class="time-stepper">
-            <button type="button" class="step-btn" data-step="-1" data-target="manualCheckinTime" aria-label="Check-in one minute earlier">−</button>
-            <input type="time" id="manualCheckinTime" step="60" />
-            <button type="button" class="step-btn" data-step="1" data-target="manualCheckinTime" aria-label="Check-in one minute later">+</button>
+      <!-- Weekly chart -->
+      <div id="weekChart" class="bg-surface border border-outline rounded-xl p-5 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <button id="weekPrev" class="w-8 h-8 rounded-full bg-surface-variant border border-outline flex items-center justify-center text-on-surface disabled:opacity-30" aria-label="Previous week">
+            <span class="material-symbols-outlined" style="font-size:18px">chevron_left</span>
+          </button>
+          <div class="flex flex-col items-center">
+            <h2 class="font-label-sm text-label-sm text-on-surface-variant uppercase">This week</h2>
+            <span id="weekStats" class="text-xs text-on-surface-variant tabular-nums">—</span>
           </div>
+          <button id="weekNext" class="w-8 h-8 rounded-full bg-surface-variant border border-outline flex items-center justify-center text-on-surface disabled:opacity-30" aria-label="Next week">
+            <span class="material-symbols-outlined" style="font-size:18px">chevron_right</span>
+          </button>
         </div>
+        <div id="weekChartBody" role="img" aria-label="Weekly hours chart"></div>
+        <p id="weekLoading" class="chart-loading hidden text-center text-on-surface-variant text-xs">Loading week…</p>
+      </div>
+    </section>
 
-        <div class="time-row" id="manualCheckoutRow">
-          <label for="manualCheckoutTime">Check-out time</label>
-          <div class="time-stepper">
-            <button type="button" class="step-btn" data-step="-1" data-target="manualCheckoutTime" aria-label="Check-out one minute earlier">−</button>
-            <input type="time" id="manualCheckoutTime" step="60" />
-            <button type="button" class="step-btn" data-step="1" data-target="manualCheckoutTime" aria-label="Check-out one minute later">+</button>
-          </div>
-        </div>
-
-        <p class="dialog-note">Saved to this app only — manual entries are never posted to Slack.</p>
-
-        <menu>
-          <button type="button" value="cancel" id="manualCancel">Cancel</button>
-          <button type="button" id="manualSave" class="primary-btn">Save</button>
-        </menu>
-      </form>
-    </dialog>
-
-    <p id="toast" class="toast hidden"></p>
+    <!-- History -->
+    <section class="flex flex-col gap-4 mt-2">
+      <div id="filters" class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-hide -mx-margin px-margin">
+        <button data-preset="today" class="filter-pill">Today</button>
+        <button data-preset="yesterday" class="filter-pill">Yesterday</button>
+        <button data-preset="month" class="filter-pill">This month</button>
+        <button data-preset="last30" class="filter-pill active">Last 30 days</button>
+        <button data-preset="custom" class="filter-pill">Custom</button>
+      </div>
+      <div id="customRange" class="custom-range hidden items-center gap-2 flex-wrap text-on-surface-variant text-sm">
+        <input type="date" id="fromDate" class="bg-surface-variant border border-outline rounded-lg px-2 py-1.5 text-on-surface" /> →
+        <input type="date" id="toDate" class="bg-surface-variant border border-outline rounded-lg px-2 py-1.5 text-on-surface" />
+        <button id="applyCustom" class="bg-primary text-on-primary-container font-semibold rounded-lg px-3 py-1.5">Apply</button>
+      </div>
+      <p id="rangeSummary" class="text-sm text-on-surface-variant tabular-nums"></p>
+      <p id="rangeDailyAvg" class="text-sm text-on-surface-variant tabular-nums"></p>
+      <ul id="dayList" class="flex flex-col border-y border-outline"></ul>
+      <div id="dayPager" class="hidden items-center justify-center gap-4 py-2">
+        <button id="dayPrev" class="w-8 h-8 rounded-full bg-surface border border-outline flex items-center justify-center text-on-surface disabled:opacity-30" aria-label="Previous page">
+          <span class="material-symbols-outlined" style="font-size:18px">chevron_left</span>
+        </button>
+        <span id="dayPageLabel" class="text-sm text-on-surface-variant tabular-nums" aria-live="polite">Page 1 of 1</span>
+        <button id="dayNext" class="w-8 h-8 rounded-full bg-surface border border-outline flex items-center justify-center text-on-surface disabled:opacity-30" aria-label="Next page">
+          <span class="material-symbols-outlined" style="font-size:18px">chevron_right</span>
+        </button>
+      </div>
+    </section>
   </main>
+
+  <!-- Settings FAB -->
+  <button id="settingsBtn" class="fixed bottom-[92px] right-6 w-14 h-14 bg-surface-bright border border-outline rounded-full shadow-lg flex items-center justify-center text-on-surface z-50" aria-label="Settings">
+    <span class="material-symbols-outlined" style="font-variation-settings:'FILL' 1">settings</span>
+  </button>
+
+  <!-- Bottom nav (scroll shortcuts) -->
+  <nav id="bottomNav" class="fixed bottom-0 left-0 w-full z-40 flex justify-around items-center px-6 bg-surface-container border-t border-outline rounded-t-xl md:max-w-md md:left-1/2 md:-translate-x-1/2">
+    <button class="nav-tab active" data-nav="top" aria-label="Today"><span class="material-symbols-outlined">timer</span></button>
+    <button class="nav-tab" data-nav="weekChart" aria-label="Stats"><span class="material-symbols-outlined">bar_chart</span></button>
+    <button class="nav-tab" data-nav="historyTop" aria-label="History"><span class="material-symbols-outlined">history</span></button>
+    <button class="nav-tab" data-nav="settings" aria-label="Settings"><span class="material-symbols-outlined">settings</span></button>
+  </nav>
+
+  <!-- Dialogs (styled via styles.css) -->
+  <dialog id="settingsDialog">
+    <form method="dialog" id="settingsForm">
+      <h2>Settings</h2>
+      <label>Access passcode<input type="password" id="passcodeInput" autocomplete="off" /></label>
+      <label>Check-in wording<input type="text" id="checkinTpl" placeholder="signing in at {time}" /></label>
+      <label>Check-out wording<input type="text" id="checkoutTpl" placeholder="signing out at {time}" /></label>
+      <label class="checkbox-label"><input type="checkbox" id="broadcastSignout" /> Also post sign-out to the channel</label>
+
+      <label>Target hours per day<input type="number" id="targetHours" min="0.5" max="24" step="0.5" /></label>
+
+      <fieldset class="mode-fieldset weekend-fieldset">
+        <legend>Weekend days</legend>
+        <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="0" /> Sun</label>
+        <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="1" /> Mon</label>
+        <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="2" /> Tue</label>
+        <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="3" /> Wed</label>
+        <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="4" /> Thu</label>
+        <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="5" /> Fri</label>
+        <label class="checkbox-label"><input type="checkbox" class="weekend-day" value="6" /> Sat</label>
+      </fieldset>
+
+      <label>Week starts on<select id="weekStart">
+        <option value="0">Sunday</option>
+        <option value="1">Monday</option>
+        <option value="2">Tuesday</option>
+        <option value="3">Wednesday</option>
+        <option value="4">Thursday</option>
+        <option value="5">Friday</option>
+        <option value="6">Saturday</option>
+      </select></label>
+
+      <button type="button" id="manualEntryBtn" class="more-btn">Manual entry / backfill…</button>
+      <button type="button" id="resetTodayBtn" class="danger-btn">Reset today</button>
+      <menu>
+        <button value="cancel">Cancel</button>
+        <button id="saveSettings" value="save">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="manualDialog">
+    <form method="dialog" id="manualForm">
+      <h2>Manual entry</h2>
+
+      <fieldset class="mode-fieldset">
+        <legend>What to record</legend>
+        <label class="radio-label"><input type="radio" name="manualMode" value="checkin" /> Check in</label>
+        <label class="radio-label"><input type="radio" name="manualMode" value="checkout" /> Check out</label>
+        <label class="radio-label"><input type="radio" name="manualMode" value="fullday" checked /> Full workday</label>
+      </fieldset>
+
+      <label>Date<input type="date" id="manualDate" required /></label>
+
+      <div class="time-row" id="manualCheckinRow">
+        <label for="manualCheckinTime">Check-in time</label>
+        <div class="time-stepper">
+          <button type="button" class="step-btn" data-step="-1" data-target="manualCheckinTime" aria-label="Check-in one minute earlier">−</button>
+          <input type="time" id="manualCheckinTime" step="60" />
+          <button type="button" class="step-btn" data-step="1" data-target="manualCheckinTime" aria-label="Check-in one minute later">+</button>
+        </div>
+      </div>
+
+      <div class="time-row" id="manualCheckoutRow">
+        <label for="manualCheckoutTime">Check-out time</label>
+        <div class="time-stepper">
+          <button type="button" class="step-btn" data-step="-1" data-target="manualCheckoutTime" aria-label="Check-out one minute earlier">−</button>
+          <input type="time" id="manualCheckoutTime" step="60" />
+          <button type="button" class="step-btn" data-step="1" data-target="manualCheckoutTime" aria-label="Check-out one minute later">+</button>
+        </div>
+      </div>
+
+      <p class="dialog-note">Saved to this app only — manual entries are never posted to Slack.</p>
+
+      <menu>
+        <button type="button" value="cancel" id="manualCancel">Cancel</button>
+        <button type="button" id="manualSave" class="primary-btn">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <p id="toast" class="toast hidden"></p>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
