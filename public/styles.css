@@ -116,6 +116,23 @@ header h1 {
 }
 .big-btn:disabled { opacity: .85; }
 .big-btn.done:disabled { opacity: 1; }
+/* loading: muted tile with a spinning ring while /api/status is in flight */
+.big-btn.loading {
+  background: linear-gradient(180deg, #efe7d5, #e7ddc7);
+  cursor: default; box-shadow: var(--shadow);
+}
+.big-btn.loading:disabled { opacity: 1; }
+.big-btn.loading .btn-label::before {
+  content: ""; display: block; width: 36px; height: 36px; margin: 0 auto;
+  border-radius: 50%;
+  border: 3px solid rgba(137, 122, 96, .25);
+  border-top-color: var(--ink-soft);
+  animation: btn-spin .9s linear infinite;
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .big-btn.loading .btn-label::before { animation-duration: 2.5s; }
+}
 /* hold-to-confirm: fills upward from the base, clipped to the tile */
 .big-btn .hold-ring {
   position: absolute; left: 0; right: 0; bottom: 0;

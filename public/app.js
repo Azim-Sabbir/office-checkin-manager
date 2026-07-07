@@ -6,7 +6,7 @@ const KEY_STORE = "checkin.accessKey";
 const HOLD_MS = 700;
 const WEEK_OFFSET_MIN = -12;
 let state = {
-  status: "out", open: null, staleOpen: null, testMode: false, activePreset: "last30",
+  status: "out", open: null, staleOpen: null, testMode: false, loading: true, activePreset: "last30",
   // Work-schedule settings (loaded from /api/settings).
   targetMinutes: 480, weekendDays: [5, 6], weekStart: 0,
   weekOffset: 0, weekLoading: false,
@@ -54,9 +54,19 @@ function renderButton() {
   const btn = document.getElementById("toggle");
   const line = document.getElementById("statusLine");
   const hint = document.getElementById("holdHint");
-  btn.classList.remove("in", "done", "holding");
+  btn.classList.remove("in", "done", "holding", "loading");
   btn.style.removeProperty("--hold");
   clearInterval(timer);
+
+  if (state.loading) {
+    btn.classList.add("loading");
+    btn.disabled = true;
+    btn.dataset.actionable = "false";
+    hint.classList.add("hidden");
+    setBtnLabel(btn, "");
+    line.textContent = "Checking today…";
+    return;
+  }
 
   if (state.status === "in") {
     btn.classList.add("in");
@@ -215,7 +225,16 @@ function renderStaleBanner() {
 }
 
 async function loadStatus() {
-  const data = await (await api("/status")).json();
+  state.loading = true; renderButton();
+  let data;
+  try {
+    data = await (await api("/status")).json();
+  } finally {
+    // On failure, fall back to the last known state so the button never
+    // stays stuck on the spinner.
+    state.loading = false;
+    renderButton();
+  }
   state.status = data.status; state.open = data.open;
   state.staleOpen = data.staleOpen || null; state.testMode = !!data.testMode;
   renderButton(); renderTestBadge(); renderStaleBanner(); renderHeadline(data.last30);
@@ -464,7 +483,7 @@ async function init() {
     document.getElementById("staleBanner").classList.add("hidden");
   });
   wireFilters(); wireSettings(); wireManual(); wireWeekNav();
-  if (!accessKey()) { openSettings(); return; }
+  if (!accessKey()) { state.loading = false; renderButton(); openSettings(); return; }
   try {
     await loadSchedule();
     await loadStatus(); await loadHistory();
